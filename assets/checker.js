@@ -51,8 +51,18 @@ function renderResult() {
   toolbar.append(copyButton, addButton); info.append(toolbar);
   const stats = el('dl',{class:'stats'});
   const age = player.timecreated ? `${fmt((Date.now() / 1000 - player.timecreated) / (365.25*86400),1)} ${t('years')}` : '—';
-  for (const [label, value] of [['hours',player.steam_hours === null || player.steam_hours === undefined ? '—' : fmt(player.steam_hours,1)],['accountAge',age],['status',t(player.status || 'unknown')]]) stats.append(el('div',{},[el('dt',{text:t(label)}),el('dd',{text:value})]));
+  const banValue = player.bans?.checked === true ? t(player.bans.banned ? 'steamBansFound' : 'noSteamBans') : t('bansNotChecked');
+  for (const [label, value] of [['hours',player.steam_hours === null || player.steam_hours === undefined ? '—' : fmt(player.steam_hours,1)],['accountAge',age],['status',t(player.status || 'unknown')],['steamBans',banValue]]) stats.append(el('div',{},[el('dt',{text:t(label)}),el('dd',{text:value})]));
   info.append(stats);
+  if (player.bans?.checked === true) {
+    const details = [];
+    if (player.bans.vac_banned) details.push(`VAC: ${player.bans.vac_bans}`);
+    if (player.bans.game_banned) details.push(`Game: ${player.bans.game_bans}`);
+    if (player.bans.community_banned) details.push('Community');
+    if (player.bans.economy_banned) details.push('Economy');
+    if (details.length) info.append(el('p',{class:'hint',text:details.join(' · ')}));
+    info.append(el('p',{class:'hint',text:t('serverBanCaveat')}));
+  }
   if (player.checkedAt) info.append(el('p',{class:'hint',text:t('checkedAt',{time:new Date(player.checkedAt).toLocaleString(settings.language)})}));
   else info.append(el('p',{class:'hint',text:t('noApi')}));
   section.append(el('div',{class:'result-layout'},[stamp,info]));

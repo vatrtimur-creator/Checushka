@@ -1,5 +1,5 @@
 import { DATA_META } from './data.js';
-import { readSettings, SETTINGS_KEY, validateApiUrl } from './storage.js';
+import { readSettings, SETTINGS_KEY, DEFAULT_API, validateApiUrl } from './storage.js';
 const words = {
   checker:['Чекер','Checker'], raider:['Рейд','Raid'], recycler:['Переработка','Recycling'], raid:['Рейд','Raid'], recycle:['Переработка','Recycling'],
   checkerTitle:['Проверка игрока','Player identification'], raiderTitle:['Калькулятор рейда','Raid calculator'], recyclerTitle:['Калькулятор переработки','Recycling calculator'],
@@ -8,7 +8,7 @@ const words = {
   recyclerIntro:['Добавьте предметы в расчёт и выберите переработчик. Выход ресурсов суммируется.','Add items and select a recycler. Resource yields are aggregated across your inventory.'],
   manualTitle:['SteamID64','SteamID64'], manual:['Ручной ввод','Manual input'], idLabel:['Идентификатор или ссылка на профиль','ID or profile URL'], idHelp:['17 цифр или steamcommunity.com/profiles/…','17 digits or steamcommunity.com/profiles/…'], check:['Проверить ID','Check ID'],
   ocrTitle:['Из скриншота','From screenshot'], dropLabel:['Выберите или перетащите скриншот','Choose or drop a screenshot'], noFile:['Файл не выбран','No file selected'], recognize:['Распознать ID','Recognize ID'], cancel:['Отменить','Cancel'], previewAlt:['Выбранный скриншот','Selected screenshot'], ocrPrivacy:['Обработка в браузере. Скриншот не покидает устройство.','Processed in your browser. The screenshot stays on your device.'],
-  tracker:['Локальный трекер','Local tracker'], trackerHelp:['Список и заметки хранятся в этом браузере. Steam не подключён по умолчанию.','Players and notes are stored in this browser. Steam is not connected by default.'], add:['Добавить','Add player'], all:['Все','All'], online:['Онлайн','Online'], offline:['Оффлайн','Offline'], unknown:['Неизвестно','Unknown'], statusFilter:['Фильтр статуса','Status filter'], export:['Экспорт JSON','Export JSON'], import:['Импорт','Import'],
+  tracker:['Локальный трекер','Local tracker'], trackerHelp:['Список и заметки хранятся в этом браузере. Steam не подключён по умолчанию.','Players and notes are stored in this browser. Steam is not connected by default.'], add:['Добавить','Add player'], all:['Все','All'], online:['Онлайн','Online'], offline:['Оффлайн','Offline'], unknown:['Неизвестно','Unknown'], statusFilter:['Фильтр статуса','Status filter'], export:['Экспорт JSON','Export JSON'], import:['Импорт','Import'], steamBans:['Steam-блокировки','Steam bans'], noSteamBans:['Не обнаружены','None detected'], steamBansFound:['Обнаружены','Detected'], bansNotChecked:['Не проверено','Not checked'], serverBanCaveat:['Проверка Steam не показывает бан на конкретном Rust-сервере.','Steam checks do not show bans on a specific Rust server.'],
   target:['Цель','Target'], structure:['Сооружение','Structure'], material:['Материал','Material'], quantity:['Количество','Quantity'], totalHp:['Суммарное здоровье','Total health'], allExplosives:['Все типы взрывчатки','Show all explosives'],
   raidMethod:['Твёрдая сторона, прямые попадания, полное здоровье. Округление отдельно для каждой цели.','Hard side, direct hits, full health. Requirements are rounded for each target separately.'], raidOptions:['Варианты расхода','Explosive requirements'], sortSulfur:['По расходу серы','Sorted by sulfur'], raidCaveat:['Чистые варианты: без комбинирования и урона по соседним целям. Модифицированные серверы могут отличаться.','Single explosive options, without mixed attacks or splash damage to adjacent targets. Modded servers may differ.'],
   inventory:['Предметы','Inventory'], searchItems:['Поиск по каталогу','Search catalog'], searchPlaceholder:['AK, rifle, metal…','AK, rifle, metal…'], item:['Предмет','Item'], recyclerType:['Переработчик','Recycler'], basketAdd:['В расчёт','Add to calculation'], resources:['Выход ресурсов','Resource output'], expected:['Ожидаемый','Expected'], resource:['Ресурс','Resource'], amount:['Количество','Amount'], estimatedTime:['Расчётное время','Estimated time'], recycleCaveat:['Полная прочность, базовая эффективность. Дробный выход — математическое ожидание: результат в игре может отличаться.','Full durability, base efficiency. Fractional yields are expected values; actual in-game results may vary.'], copyResult:['Скопировать расчёт','Copy calculation'],
@@ -20,7 +20,7 @@ const words = {
   wood:['Дерево','Wood'], stone:['Камень','Stone'], metal:['Металл','Metal'], armored:['Бронированный','Armored'], sheet:['Листовой металл','Sheet metal'], wall:['Стена','Wall'], floor:['Перекрытие','Floor'], door:['Дверь','Door'], garage:['Гаражная дверь','Garage door'], external_wall:['Высокая внешняя стена','High external wall'], high_wall:['Высокая внешняя стена','High external wall'], sheet_door:['Металлическая дверь','Sheet metal door'], external:['Высокая внешняя стена','High external wall'],
   perTarget:['{hp} HP / цель × {qty}','{hp} HP / target × {qty}'], invalidQuantity:['Количество должно быть целым числом от 1 до 999.','Quantity must be an integer from 1 to 999.'], bestSulfur:['Мин. сера','Least sulfur'], sulfur:['Сера','Sulfur'], gunpowder:['Порох','Gunpowder'], damageEach:['Урон / ед.','Damage / unit'], components:['Компоненты крафта','Crafting components'], perTargetCount:['{n} / цель','{n} / target'], pieces:['шт.','units'], noItems:['Предметы не найдены','No matching items'], catalogCount:['{n} предметов','{n} items'], emptyBasket:['Добавьте предметы в расчёт.','Add items to the calculation.'], efficiency:['Эффективность {n}% · базовое время {s} сек','Efficiency {n}% · base interval {s} sec'], seconds:['сек','sec'], cycleTime:['Время — последовательная оценка по предметам, без параллельных слотов, очереди и перемещения.','Time is a sequential per-item estimate, excluding parallel slots, queues and inventory transfers.']
 };
-export let settings = {theme:'dark',font:'medium',language:'ru',collapsed:false,api:''};
+export let settings = {theme:'dark',font:'medium',language:'ru',collapsed:false,api:DEFAULT_API};
 let flashTimer;
 export function t(key, values = {}) {
   let result = words[key]?.[settings.language === 'en' ? 1 : 0] || key;
@@ -81,7 +81,7 @@ function persist() {
 export function init() {
   try { settings = readSettings(localStorage); }
   catch { showStorageError(); }
-  if (validateApiUrl(settings.api) === null) settings.api = '';
+  if (validateApiUrl(settings.api) === null) settings.api = DEFAULT_API;
   document.querySelectorAll('[data-setting]').forEach(node => node.addEventListener('change', () => {
     const key = node.dataset.setting;
     const value = key === 'api' ? validateApiUrl(node.value) : node.value;
@@ -102,10 +102,19 @@ export async function fetchPlayer(steamid) {
   if (!data || data.steamid !== steamid || !['online','offline','unknown'].includes(data.status)) throw new Error('apiFailed');
   let avatar = '';
   try { const url = new URL(data.avatar_url); if (url.protocol === 'https:') avatar = url.href; } catch { /* Аватар необязателен. */ }
+  const rawBans = data.bans && typeof data.bans === 'object' ? data.bans : null;
+  const bans = rawBans && rawBans.checked === true ? {
+    checked:true, banned:rawBans.banned === true, vac_banned:rawBans.vac_banned === true,
+    game_banned:rawBans.game_banned === true, community_banned:rawBans.community_banned === true,
+    economy_banned:rawBans.economy_banned === true, vac_bans:Number.isInteger(rawBans.vac_bans) ? rawBans.vac_bans : 0,
+    game_bans:Number.isInteger(rawBans.game_bans) ? rawBans.game_bans : 0,
+    days_since_last_ban:Number.isInteger(rawBans.days_since_last_ban) ? rawBans.days_since_last_ban : null
+  } : {checked:false,banned:null,vac_banned:null,game_banned:null,community_banned:null,economy_banned:null,vac_bans:null,game_bans:null,days_since_last_ban:null};
   return {
     steamid, nickname:typeof data.nickname === 'string' ? data.nickname.slice(0,128) : '', avatar_url:avatar,
     status:data.status, steam_hours:Number.isFinite(data.steam_hours) && data.steam_hours >= 0 ? data.steam_hours : null,
     timecreated:Number.isFinite(data.timecreated) && data.timecreated > 0 && data.timecreated * 1000 <= Date.now() ? data.timecreated : null,
+    bans,
     checkedAt:Date.now()
   };
 }
