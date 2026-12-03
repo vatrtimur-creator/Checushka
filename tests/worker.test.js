@@ -24,6 +24,13 @@ test('Steam login refuses to run without a configured signing secret', async () 
   assert.equal((await login.json()).error, 'not_configured');
 });
 
+test('Steam login redirects to the interactive OpenID login endpoint', async () => {
+  const login = await response('/auth/steam', {}, { ...env, SESSION_SECRET: 'test-only-secret' });
+  assert.equal(login.status, 302);
+  assert.match(login.headers.get('Location') || '', /^https:\/\/steamcommunity\.com\/openid\/login\?/);
+  assert.match(login.headers.get('Set-Cookie') || '', /rustutil_openid_state=/);
+});
+
 test('OpenID claimed IDs accept only canonical Steam64 profiles', () => {
   assert.equal(extractSteamId('https://steamcommunity.com/openid/id/76561198000000000'), '76561198000000000');
   assert.equal(extractSteamId('http://steamcommunity.com/openid/id/76561198000000000/'), '76561198000000000');

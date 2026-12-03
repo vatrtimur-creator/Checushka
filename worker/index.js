@@ -1,4 +1,4 @@
-const STEAM_OPENID = 'https://steamcommunity.com/openid/';
+const STEAM_OPENID = 'https://steamcommunity.com/openid/login';
 const DEFAULT_FRONTEND = 'https://vatrtimur-creator.github.io/Checushka/';
 const SESSION_COOKIE = 'rustutil_session';
 const STATE_COOKIE = 'rustutil_openid_state';
