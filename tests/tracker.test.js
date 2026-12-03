@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyTrackerState, normalizeTrackerState, sessionDuration } from '../assets/tracker.js';
+import { emptyAccount, emptyTrackerState, normalizeTrackerState, sessionDuration } from '../assets/tracker.js';
 
 test('tracker defaults to an explicit unavailable state', () => {
   const state = emptyTrackerState();
@@ -28,4 +28,10 @@ test('session duration is derived from session_started_at, not Steam hours', () 
   assert.equal(sessionDuration('2026-12-03T14:20:00Z', now), '1ч 45м');
   assert.equal(sessionDuration(null, now), '');
   assert.equal(sessionDuration('not-a-date', now), '');
+});
+
+test('personal account starts unauthenticated and contains no secret material', () => {
+  const account = emptyAccount();
+  assert.deepEqual(account, {authenticated:false, steamid:'', nickname:'', avatar_url:''});
+  assert.equal(Object.keys(account).some(key => /token|secret|password/i.test(key)), false);
 });

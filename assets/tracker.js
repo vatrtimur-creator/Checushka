@@ -9,6 +9,13 @@ export const emptyTrackerState = () => ({
   events: []
 });
 
+export const emptyAccount = () => ({
+  authenticated: false,
+  steamid: '',
+  nickname: '',
+  avatar_url: ''
+});
+
 export function trackerApiUrl() {
   try { return localStorage.getItem(TRACKER_API_KEY)?.trim() || ''; } catch { return ''; }
 }
@@ -73,9 +80,36 @@ export function normalizeTrackerState(payload) {
 export async function fetchTrackerState(signal) {
   const base = trackerApiUrl();
   if (!base) return emptyTrackerState();
+  const response = await fetch(`${base}/account/tracker/state`, {headers: {Accept: 'application/json'}, credentials: 'include', signal, cache: 'no-store'});
+  if (response.status === 404) return fetchPublicTrackerState(base, signal);
+  if (!response.ok) throw new Error(`trackerHttp${response.status}`);
+  return normalizeTrackerState(await response.json());
+}
+
+async function fetchPublicTrackerState(base, signal) {
   const response = await fetch(`${base}/tracker/state`, {headers: {Accept: 'application/json'}, signal, cache: 'no-store'});
   if (!response.ok) throw new Error(`trackerHttp${response.status}`);
   return normalizeTrackerState(await response.json());
+}
+
+export async function fetchAccount(signal) {
+  const base = trackerApiUrl();
+  if (!base) return emptyAccount();
+  const response = await fetch(`${base}/auth/me`, {headers: {Accept: 'application/json'}, credentials: 'include', signal, cache: 'no-store'});
+  if (response.status === 404) return emptyAccount();
+  if (!response.ok) throw new Error(`accountHttp${response.status}`);
+  const data = await response.json();
+  return {
+    authenticated: data?.authenticated === true,
+    steamid: /^\d{17}$/.test(String(data?.steamid || '')) ? String(data.steamid) : '',
+    nickname: typeof data?.nickname === 'string' ? data.nickname.slice(0, 128) : '',
+    avatar_url: typeof data?.avatar_url === 'string' ? data.avatar_url : ''
+  };
+}
+
+export function accountLoginUrl() {
+  const base = trackerApiUrl();
+  return base ? `${base}/auth/steam?return_to=${encodeURIComponent(window.location.href)}` : '';
 }
 
 export function sessionDuration(start, now = Date.now()) {
