@@ -204,7 +204,7 @@ async function ocrSources(input) {
   try {
     const width = image.width || image.naturalWidth; const height = image.height || image.naturalHeight;
     const variants = [];
-    const makeVariant = async (sx, sy, sw, sh, scale = 2.4) => {
+    const makeVariant = async (sx, sy, sw, sh, scale = 2.4, threshold = 150) => {
       const output = document.createElement('canvas');
       output.width = Math.max(1, Math.min(3000, Math.round(sw * scale))); output.height = Math.max(1, Math.min(1800, Math.round(sh * scale)));
       const context = output.getContext('2d', {willReadFrequently:true});
@@ -213,7 +213,7 @@ async function ocrSources(input) {
       const gray = new Uint8Array(output.width * output.height);
       for (let i = 0; i < gray.length; i++) gray[i] = Math.round(pixels.data[i * 4] * .299 + pixels.data[i * 4 + 1] * .587 + pixels.data[i * 4 + 2] * .114);
       for (let y = 0; y < output.height; y++) for (let x = 0; x < output.width; x++) {
-        const index = y * output.width + x; const value = gray[index] > 150 ? 0 : 255;
+        const index = y * output.width + x; const value = gray[index] > threshold ? 0 : 255;
         pixels.data[index * 4] = value; pixels.data[index * 4 + 1] = value; pixels.data[index * 4 + 2] = value; pixels.data[index * 4 + 3] = 255;
       }
       context.putImageData(pixels, 0, 0);
@@ -223,6 +223,13 @@ async function ocrSources(input) {
     variants.push(await makeVariant(0, 0, width, height, Math.min(2, 2200 / Math.max(width, height))));
     variants.push(await makeVariant(Math.round(width * .25), Math.round(height * .18), Math.round(width * .7), Math.round(height * .65), 2.4));
     variants.push(await makeVariant(0, Math.round(height * .25), width, Math.round(height * .55), 2.4));
+    // Small profile cards often have a grey SteamID on the bottom line. Keep this crop narrow
+    // and run several thresholds so the digits survive both dark and light backgrounds.
+    const idX = Math.round(width * .16); const idY = Math.round(height * .43);
+    const idW = Math.max(1, Math.round(width * .82)); const idH = Math.max(1, Math.round(height * .5));
+    variants.push(await makeVariant(idX, idY, idW, idH, 4, 90));
+    variants.push(await makeVariant(idX, idY, idW, idH, 4, 130));
+    variants.push(await makeVariant(idX, idY, idW, idH, 4, 175));
     return [input, ...variants];
   } finally { image.close?.(); }
 }
