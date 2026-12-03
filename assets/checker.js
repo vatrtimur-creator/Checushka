@@ -162,20 +162,28 @@ async function refreshTrackerState() {
   catch { trackerState = {...emptyTrackerState(), reason:'request-failed'}; flash('Rust+ backend недоступен'); }
   finally { trackerPending = false; if (button) button.disabled = false; renderTracker(); }
 }
-async function refreshAccount() {
-  const state = $('tracker-account-state');
-  const help = $('tracker-account-help');
-  if (!state || !help) return;
-  try {
-    account = await fetchAccount();
-    state.textContent = account.authenticated ? `Steam / ${account.nickname || account.steamid}` : 'Не подключён';
-    state.classList.toggle('status-online', account.authenticated);
-    help.textContent = account.authenticated ? 'Аккаунт подключён. Его Rust+ серверы и события изолированы от других пользователей.' : 'Каждый пользователь должен войти через Steam. Backend хранит его Rust+ подключение отдельно; секреты не попадают в браузер.';
-  } catch {
-    account = emptyAccount();
-    state.textContent = 'Backend не готов';
-    help.textContent = 'Личный режим ждёт backend с /auth/me и /auth/steam. Сейчас сайт не показывает выдуманные live-данные.';
+function renderAccount() {
+  const name = $('sidebar-account-name');
+  const status = $('sidebar-account-status');
+  const avatar = $('sidebar-account-avatar');
+  const login = $('sidebar-account-login');
+  if (!name || !status || !avatar || !login) return;
+  name.textContent = account.authenticated ? (account.nickname || account.steamid) : 'Steam не подключён';
+  status.textContent = account.authenticated ? 'Steam / Rust+ аккаунт' : 'Личный Rust+';
+  login.hidden = account.authenticated;
+  avatar.replaceChildren();
+  if (account.authenticated && account.avatar_url) {
+    const image = el('img', {src: account.avatar_url, alt: '', referrerpolicy: 'no-referrer'});
+    image.addEventListener('error', () => { avatar.textContent = 'ID'; }, {once:true});
+    avatar.append(image);
+  } else {
+    avatar.textContent = account.authenticated ? 'ID' : '＋';
   }
+}
+async function refreshAccount() {
+  try { account = await fetchAccount(); }
+  catch { account = emptyAccount(); }
+  renderAccount();
 }
 async function selectFile(candidate) {
   const selection = ++ocrRun;
@@ -286,12 +294,11 @@ $('tracker-api').value = trackerApiUrl();
 $('tracker-api').addEventListener('change', event => { setTrackerApiUrl(event.target.value); trackerState = emptyTrackerState(); renderTracker(); });
 $('refresh-tracker').addEventListener('click', refreshTrackerState);
 $('tracker-api-save').addEventListener('click', () => { setTrackerApiUrl($('tracker-api').value); refreshTrackerState(); });
-$('tracker-account-login').addEventListener('click', () => {
+$('sidebar-account-login').addEventListener('click', () => {
   const url = accountLoginUrl();
   if (url) window.location.assign(url);
   else flash('Сначала укажи Rust+ backend endpoint');
 });
-$('tracker-account-refresh').addEventListener('click', refreshAccount);
 refreshAccount();
 $('check-form').addEventListener('submit',event => { event.preventDefault(); check($('steamid').value); });
 $('add-form').addEventListener('submit',event => {
