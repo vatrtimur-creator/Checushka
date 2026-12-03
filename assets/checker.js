@@ -2,8 +2,11 @@ import { init, t, el, flash, fmt, copy, settings, setError, showStorageError, fe
 import { steamIdFromInput, extractSteamIds } from './engine.js';
 import { loadPlayers, savePlayers, normalizePlayers, TRACKER_KEY } from './storage.js';
 import { recognizeText } from './ocr.js';
+import { emptyTrackerState, fetchTrackerState, sessionDuration, trackerApiUrl, setTrackerApiUrl } from './tracker.js';
 let players = [];
 let filter = 'all';
+let trackerState = emptyTrackerState();
+let trackerPending = false;
 let currentPlayer = null;
 let file = null;
 let previewUrl = '';
@@ -82,16 +85,39 @@ async function check(value) {
     finally { if (run === checkRun) { button.disabled = false; button.textContent = t('check'); } }
   }
 }
+function trackerLabel(player) {
+  const live = trackerState.players.find(item => item.steamid === player.steamid);
+  return live || player;
+}
 function renderTracker() {
-  $('tracker-count').textContent = String(players.length);
+  const livePlayers = trackerState.players;
+  const merged = players.map(trackerLabel);
+  const counts = {all: merged.length, online: merged.filter(player => player.status === 'online').length, offline: merged.filter(player => player.status === 'offline').length, unknown: merged.filter(player => player.status === 'unknown').length};
+  $('tracker-count').textContent = String(merged.length);
+  for (const key of ['all','online','offline','unknown']) { const node = document.querySelector(`[data-filter="${key}"] .filter-count`); if (node) node.textContent = String(counts[key]); }
+  const connection = $('tracker-connection');
+  if (connection) {
+    connection.className = `tracker-connection ${trackerState.connected ? 'is-connected' : ''}`;
+    connection.textContent = trackerState.connected ? `RUST+ / ${trackerState.source}` : (trackerApiUrl() ? 'RUST+ / недоступен' : 'RUST+ / endpoint не настроен');
+  }
   const list = $('tracker-list'); list.replaceChildren();
-  const matching = players.filter(player => filter === 'all' || player.status === filter);
+  const matching = merged.filter(player => filter === 'all' || player.status === filter);
   if (!matching.length) {
-    list.append(el('div',{class:'empty'},[el('div',{class:'empty-mark','aria-hidden':'true',text:'[ — ]'}),el('h3',{text:t(players.length ? 'emptyFilter' : 'noneTracked')}),...(!players.length ? [el('p',{text:t('emptyTracker')})] : [])])); return;
+    list.append(el('div',{class:'empty'},[el('div',{class:'empty-mark','aria-hidden':'true',text:'[ — ]'}),el('h3',{text:t(players.length ? 'emptyFilter' : 'noneTracked')}),...(!players.length ? [el('p',{text:t('emptyTracker')})] : [])]));
+    renderActivity(); return;
   }
   for (const player of matching) {
-    const row = el('article',{class:'player-row'});
-    row.append(el('h3',{},[el('a',{href:`https://steamcommunity.com/profiles/${player.steamid}`,target:'_blank',rel:'noopener noreferrer',text:player.nickname || player.steamid})]));
+    const live = trackerState.players.find(item => item.steamid === player.steamid) || player;
+    const row = el('article',{class:`player-row tracker-player ${live.status === 'online' ? 'is-online' : live.status === 'offline' ? 'is-offline' : 'is-unknown'}`});
+    const avatar = live.avatar_url ? el('img',{class:'tracker-avatar',src:live.avatar_url,alt:'',referrerpolicy:'no-referrer'}) : el('div',{class:'tracker-avatar avatar-fallback',text:'ID'});
+    if (avatar.tagName === 'IMG') avatar.addEventListener('error', () => avatar.replaceWith(el('div',{class:'tracker-avatar avatar-fallback',text:'ID'})), {once:true});
+    const identity = el('div',{class:'tracker-identity'},[el('h3',{},[el('a',{href:`https://steamcommunity.com/profiles/${player.steamid}`,target:'_blank',rel:'noopener noreferrer',text:live.nickname || player.nickname || player.steamid})])]);
+    if (live.nickname || player.nickname) identity.append(el('div',{class:'player-id',text:player.steamid}));
+    row.append(el('div',{class:'tracker-head'},[avatar,identity,el('span',{class:`tracker-status-dot ${live.status}`,title:t(live.status || 'unknown'),'aria-label':t(live.status || 'unknown')})]));
+    const server = live.server ? `На сервере: ${live.server}` : (live.rust_plus_available === false ? 'Rust+ отключён на сервере' : 'Сервер недоступен');
+    const activity = live.status === 'online' ? server : (live.last_seen_at ? `Последняя активность: ${new Date(live.last_seen_at).toLocaleString(settings.language)}` : server);
+    row.append(el('div',{class:'tracker-activity-line',text:activity}));
+    if (live.status === 'online' && live.session_started_at) row.append(el('div',{class:'session-time mono',text:`Сессия ${sessionDuration(live.session_started_at)}`}));
     if (player.nickname) row.append(el('div',{class:'player-id',text:player.steamid}));
     const label = el('label',{for:`note-${player.steamid}`,text:t('note')});
     const note = el('textarea',{id:`note-${player.steamid}`,maxlength:'2000','aria-label':`${t('note')} ${player.steamid}`}); note.value = player.notes;
@@ -100,7 +126,7 @@ function renderTracker() {
     note.addEventListener('input',saveChanged); note.addEventListener('blur',saveChanged);
     note.addEventListener('keydown',event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); const saved = save(); note.blur(); if (saved) flash(t('saved')); } });
     row.append(label,note);
-    const badge = el('span',{class:`badge ${player.status === 'online' ? 'status-online' : ''}`,text:t(player.status || 'unknown')});
+    const badge = el('span',{class:`badge ${live.status === 'online' ? 'status-online' : ''}`,text:t(live.status || 'unknown')});
     const actions = el('div',{class:'player-actions'});
     const refresh = el('button',{type:'button',text:t('refresh')}); refresh.disabled = !settings.api || pending.has(player.steamid); refresh.title = settings.api ? t('refresh') : t('apiNotConfigured');
     refresh.addEventListener('click',async () => {
@@ -115,6 +141,25 @@ function renderTracker() {
     if (player.checkedAt) row.append(el('p',{class:'hint',text:t('checkedAt',{time:new Date(player.checkedAt).toLocaleTimeString(settings.language)})}));
     list.append(row);
   }
+  renderActivity();
+}
+function renderActivity() {
+  const feed = $('tracker-activity'); if (!feed) return;
+  feed.replaceChildren();
+  if (!trackerState.events.length) { feed.append(el('p',{class:'hint',text:trackerState.connected ? 'Событий пока нет.' : 'Лента появится после подключения Rust+ backend.'})); return; }
+  for (const event of trackerState.events.slice(0, 12)) {
+    const player = trackerState.players.find(item => item.steamid === event.steamid) || players.find(item => item.steamid === event.steamid);
+    const action = event.type === 'joined' ? 'вошёл' : event.type === 'left' ? 'вышел' : 'сменил сервер';
+    feed.append(el('div',{class:'activity-item'},[el('span',{class:'activity-mark',text:event.type === 'joined' ? '+' : '−'}),el('div',{},[el('strong',{text:player?.nickname || event.steamid}),el('div',{class:'hint',text:`${action}${event.server ? ` · ${event.server}` : ''}`}),el('time',{class:'mono muted',datetime:event.at,text:new Date(event.at).toLocaleString(settings.language)})])]));
+  }
+}
+async function refreshTrackerState() {
+  if (trackerPending) return;
+  trackerPending = true;
+  const button = $('refresh-tracker'); if (button) button.disabled = true;
+  try { trackerState = await fetchTrackerState(); }
+  catch { trackerState = {...emptyTrackerState(), reason:'request-failed'}; flash('Rust+ backend недоступен'); }
+  finally { trackerPending = false; if (button) button.disabled = false; renderTracker(); }
 }
 async function selectFile(candidate) {
   const selection = ++ocrRun;
@@ -216,6 +261,10 @@ async function recognize() {
   }
 }
 init(); read(); renderTracker();
+$('tracker-api').value = trackerApiUrl();
+$('tracker-api').addEventListener('change', event => { setTrackerApiUrl(event.target.value); trackerState = emptyTrackerState(); renderTracker(); });
+$('refresh-tracker').addEventListener('click', refreshTrackerState);
+$('tracker-api-save').addEventListener('click', () => { setTrackerApiUrl($('tracker-api').value); refreshTrackerState(); });
 $('check-form').addEventListener('submit',event => { event.preventDefault(); check($('steamid').value); });
 $('add-form').addEventListener('submit',event => {
   event.preventDefault(); const id = steamIdFromInput($('add-id').value);
