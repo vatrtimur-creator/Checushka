@@ -203,29 +203,27 @@ async function ocrSources(input) {
   });
   try {
     const width = image.width || image.naturalWidth; const height = image.height || image.naturalHeight;
-    const scale = Math.min(1.8, 1800 / Math.max(width, height));
-    const output = document.createElement('canvas');
-    output.width = Math.max(1, Math.round(width * scale)); output.height = Math.max(1, Math.round(height * scale * 0.4));
-    const context = output.getContext('2d', {willReadFrequently:true});
-    context.drawImage(image, 0, Math.round(height * -0.35), output.width, Math.round(height * scale));
-    const pixels = context.getImageData(0, 0, output.width, output.height);
-    const gray = new Uint8Array(output.width * output.height);
-    for (let i = 0; i < gray.length; i++) gray[i] = Math.round(pixels.data[i * 4] * .299 + pixels.data[i * 4 + 1] * .587 + pixels.data[i * 4 + 2] * .114);
-    const radius = 12;
-    for (let y = 0; y < output.height; y++) for (let x = 0; x < output.width; x++) {
-      let total = 0; let count = 0;
-      for (let dy = -radius; dy <= radius; dy += 6) for (let dx = -radius; dx <= radius; dx += 6) {
-        const xx = Math.max(0, Math.min(output.width - 1, x + dx)); const yy = Math.max(0, Math.min(output.height - 1, y + dy));
-        total += gray[yy * output.width + xx]; count++;
+    const variants = [];
+    const makeVariant = async (sx, sy, sw, sh, scale = 2.4) => {
+      const output = document.createElement('canvas');
+      output.width = Math.max(1, Math.min(3000, Math.round(sw * scale))); output.height = Math.max(1, Math.min(1800, Math.round(sh * scale)));
+      const context = output.getContext('2d', {willReadFrequently:true});
+      context.drawImage(image, sx, sy, sw, sh, 0, 0, output.width, output.height);
+      const pixels = context.getImageData(0, 0, output.width, output.height);
+      const gray = new Uint8Array(output.width * output.height);
+      for (let i = 0; i < gray.length; i++) gray[i] = Math.round(pixels.data[i * 4] * .299 + pixels.data[i * 4 + 1] * .587 + pixels.data[i * 4 + 2] * .114);
+      for (let y = 0; y < output.height; y++) for (let x = 0; x < output.width; x++) {
+        const index = y * output.width + x; const value = gray[index] > 150 ? 0 : 255;
+        pixels.data[index * 4] = value; pixels.data[index * 4 + 1] = value; pixels.data[index * 4 + 2] = value; pixels.data[index * 4 + 3] = 255;
       }
-      const value = gray[y * output.width + x] > total / count + 8 ? 0 : 255;
-      pixels.data[y * output.width * 4 + x * 4] = value;
-      pixels.data[y * output.width * 4 + x * 4 + 1] = value;
-      pixels.data[y * output.width * 4 + x * 4 + 2] = value;
-    }
-    context.putImageData(pixels, 0, 0);
-    const processed = await new Promise((resolve, reject) => output.toBlob(blob => blob ? resolve(blob) : reject(new Error('imageEncode')), 'image/png'));
-    return [input, processed];
+      context.putImageData(pixels, 0, 0);
+      return new Promise((resolve, reject) => output.toBlob(blob => blob ? resolve(blob) : reject(new Error('imageEncode')), 'image/png'));
+    };
+    // Whole-image OCR remains the fallback. The focused variants cover cards where the ID is small, grey, or placed in a right-hand panel.
+    variants.push(await makeVariant(0, 0, width, height, Math.min(2, 2200 / Math.max(width, height))));
+    variants.push(await makeVariant(Math.round(width * .25), Math.round(height * .18), Math.round(width * .7), Math.round(height * .65), 2.4));
+    variants.push(await makeVariant(0, Math.round(height * .25), width, Math.round(height * .55), 2.4));
+    return [input, ...variants];
   } finally { image.close?.(); }
 }
 async function recognize() {
