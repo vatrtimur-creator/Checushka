@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { extractSteamId } from '../worker/index.js';
+import worker, { cookie, extractSteamId } from '../worker/index.js';
 
 const env = { FRONTEND_ORIGIN: 'https://vatrtimur-creator.github.io/Checushka/' };
 
@@ -29,6 +29,10 @@ test('Steam login redirects to the interactive OpenID login endpoint', async () 
   assert.equal(login.status, 302);
   assert.match(login.headers.get('Location') || '', /^https:\/\/steamcommunity\.com\/openid\/login\?/);
   assert.match(login.headers.get('Set-Cookie') || '', /rustutil_openid_state=/);
+});
+
+test('cross-site session cookie is explicitly usable from GitHub Pages', () => {
+  assert.match(cookie('rustutil_session', 'signed-value', { maxAge: 60, sameSite: 'None' }), /Secure; SameSite=None$/);
 });
 
 test('OpenID claimed IDs accept only canonical Steam64 profiles', () => {

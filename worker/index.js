@@ -96,7 +96,7 @@ async function finishSteamLogin(request, env, headers) {
   const token = await signSession(session, env.SESSION_SECRET);
   const returnTo = safeReturnTo(base64urlDecode(state.slice(state.indexOf('.') + 1)), env);
   headers = new Headers(headers);
-  headers.set('Set-Cookie', cookie(SESSION_COOKIE, token, { maxAge: SESSION_TTL_SECONDS }));
+  headers.set('Set-Cookie', cookie(SESSION_COOKIE, token, { maxAge: SESSION_TTL_SECONDS, sameSite: 'None' }));
   headers.append('Set-Cookie', cookie(STATE_COOKIE, '', { maxAge: 0 }));
   headers.set('Location', returnTo);
   return new Response(null, { status: 302, headers });
@@ -110,7 +110,7 @@ async function authMe(request, env, headers) {
 
 function logout(headers) {
   const responseHeaders = new Headers(headers);
-  responseHeaders.set('Set-Cookie', cookie(SESSION_COOKIE, '', { maxAge: 0 }));
+  responseHeaders.set('Set-Cookie', cookie(SESSION_COOKIE, '', { maxAge: 0, sameSite: 'None' }));
   return json({ ok: true, authenticated: false }, 200, responseHeaders);
 }
 
@@ -200,8 +200,8 @@ function readCookie(request, name) {
   return match ? decodeURIComponent(match.slice(name.length + 1)) : '';
 }
 
-function cookie(name, value, options) {
-  return `${name}=${encodeURIComponent(value)}; Max-Age=${options.maxAge}; Path=/; HttpOnly; Secure; SameSite=Lax`;
+export function cookie(name, value, options) {
+  return `${name}=${encodeURIComponent(value)}; Max-Age=${options.maxAge}; Path=/; HttpOnly; Secure; SameSite=${options.sameSite || 'Lax'}`;
 }
 
 function base64urlEncode(value) {
