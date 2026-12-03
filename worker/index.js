@@ -123,13 +123,31 @@ async function accountServers(request, env, headers) {
 async function accountTrackerState(request, env, headers) {
   const session = await requireSession(request, env, headers);
   if (session instanceof Response) return session;
+  const live = await connectorRequest(env, `/v1/accounts/${session.steamid}/state`);
+  if (live) return json(live.data, live.status, headers);
   return json({ source: 'rust-plus', connected: false, reason: 'pairing_required', owner_steamid: session.steamid, updated_at: null, players: [], events: [] }, 200, headers);
 }
 
 async function pairRustPlus(request, env, headers) {
   const session = await requireSession(request, env, headers);
   if (session instanceof Response) return session;
+  if (env.RUSTPLUS_CONNECTOR_URL && env.RUSTPLUS_CONNECTOR_SECRET) {
+    const body = await request.json().catch(() => ({}));
+    const live = await connectorRequest(env, `/v1/accounts/${session.steamid}/pair`, { method: 'POST', body: JSON.stringify(body) });
+    if (live) return json(live.data, live.status, headers);
+  }
   return json({ ok: false, status: 'not_configured', reason: 'rustplus_pairing_connector_not_deployed', owner_steamid: session.steamid, message: 'Rust+ pairing requires a server-side player token and persistent connector; no token was accepted or stored.' }, 501, headers);
+}
+
+async function connectorRequest(env, path, init = {}) {
+  if (!env.RUSTPLUS_CONNECTOR_URL || !env.RUSTPLUS_CONNECTOR_SECRET) return null;
+  const base = String(env.RUSTPLUS_CONNECTOR_URL).replace(/\/$/, '');
+  const response = await fetch(`${base}${path}`, {
+    ...init,
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${env.RUSTPLUS_CONNECTOR_SECRET}`, ...(init.headers || {}) }
+  });
+  const data = await response.json().catch(() => ({ ok: false, error: 'connector_invalid_response' }));
+  return { status: response.status, data };
 }
 
 async function requireSession(request, env, headers) {

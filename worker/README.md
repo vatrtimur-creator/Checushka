@@ -10,7 +10,7 @@ wrangler secret put SESSION_SECRET
 
 The Worker also expects `FRONTEND_ORIGIN` to match the exact Pages origin. It must be an HTTPS origin. Do not put Steam keys, session secrets, Rust+ player tokens, pairing codes, or QR contents into this repository or into browser storage.
 
-The current Rust+ endpoints deliberately return `pairing_required` and do not claim live data. Steam OpenID proves the Steam account only; it does not produce a Rust+ player token or server connection. `/account/rustplus/pair` therefore returns `501` until a persistent server-side Rust+ pairing connector is deployed. This is intentional and prevents fabricated servers, online states, session durations, or events.
+The current Rust+ endpoints deliberately return `pairing_required` and do not claim live data when no connector is configured. Steam OpenID proves the Steam account only; it does not produce a Rust+ player token or server connection. To connect the account-scoped connector, configure `RUSTPLUS_CONNECTOR_URL` and secret `RUSTPLUS_CONNECTOR_SECRET` on this Worker. The Worker derives the SteamID from its signed session and proxies only to `/v1/accounts/<steamid>/...`; it never stores the Rust+ token.
 
 Routes:
 
@@ -19,4 +19,4 @@ Routes:
 - `GET /auth/me` returns only the current signed-in account.
 - `GET|POST /auth/logout` clears the session.
 - `GET /account/servers` and `GET /account/tracker/state` are isolated to the authenticated Steam account.
-- `POST /account/rustplus/pair` is reserved for the server-side Rust+ pairing connector.
+- `POST /account/rustplus/pair` proxies to the private connector when configured, otherwise returns `501 pairing_required`.

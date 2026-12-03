@@ -7,3 +7,6 @@ FRONTEND_ORIGIN = "https://vatrtimur-creator.github.io/Checushka/"
 
 # Set outside Git:
 # wrangler secret put SESSION_SECRET
+# wrangler secret put RUSTPLUS_CONNECTOR_SECRET
+# Configure the private HTTPS connector URL outside the repository:
+# wrangler secret put RUSTPLUS_CONNECTOR_URL

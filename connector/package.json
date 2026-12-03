@@ -1,0 +1,8 @@
+{
+  "name": "rustutil-account-connector",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=20"},
+  "scripts": {"start": "node server.mjs"},
+  "dependencies": {"@liamcottle/rustplus.js": "latest"}
+}
