@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyAccount, emptyTrackerState, normalizeTrackerState, sessionDuration } from '../assets/tracker.js';
+import { emptyAccount, emptyTrackerState, normalizeTrackerState, sessionDuration, trackerApiUrl } from '../assets/tracker.js';
 
 test('tracker defaults to an explicit unavailable state', () => {
   const state = emptyTrackerState();
@@ -34,4 +34,8 @@ test('personal account starts unauthenticated and contains no secret material', 
   const account = emptyAccount();
   assert.deepEqual(account, {authenticated:false, steamid:'', nickname:'', avatar_url:''});
   assert.equal(Object.keys(account).some(key => /token|secret|password/i.test(key)), false);
+});
+
+test('tracker uses the deployed bridge by default instead of fabricating local data', () => {
+  assert.equal(trackerApiUrl(), 'https://rustplus-bridge.vatrtimur.workers.dev');
 });

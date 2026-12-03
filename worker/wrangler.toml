@@ -1,0 +1,9 @@
+name = "rustplus-bridge"
+main = "index.js"
+compatibility_date = "2026-12-03"
+
+[vars]
+FRONTEND_ORIGIN = "https://vatrtimur-creator.github.io/Checushka/"
+
+# Set outside Git:
+# wrangler secret put SESSION_SECRET

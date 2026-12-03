@@ -1,4 +1,5 @@
 const TRACKER_API_KEY = 'rustutil.trackerApi';
+const DEFAULT_TRACKER_API = 'https://rustplus-bridge.vatrtimur.workers.dev';
 
 export const emptyTrackerState = () => ({
   source: 'rust-plus',
@@ -17,7 +18,7 @@ export const emptyAccount = () => ({
 });
 
 export function trackerApiUrl() {
-  try { return localStorage.getItem(TRACKER_API_KEY)?.trim() || ''; } catch { return ''; }
+  try { return localStorage.getItem(TRACKER_API_KEY)?.trim() || DEFAULT_TRACKER_API; } catch { return DEFAULT_TRACKER_API; }
 }
 
 export function setTrackerApiUrl(value) {
