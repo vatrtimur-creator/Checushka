@@ -2,7 +2,7 @@ import { init, t, el, flash, fmt, copy, settings, setError, showStorageError, fe
 import { steamIdFromInput, extractSteamIds } from './engine.js';
 import { loadPlayers, savePlayers, normalizePlayers, TRACKER_KEY } from './storage.js';
 import { recognizeText } from './ocr.js';
-import { emptyTrackerState, emptyAccount, fetchAccount, fetchTrackerState, sessionDuration, trackerApiUrl, setTrackerApiUrl, accountLoginUrl } from './tracker.js';
+import { emptyTrackerState, emptyAccount, fetchAccount, fetchTrackerState, requestRustPlusPairing, sessionDuration, trackerApiUrl, setTrackerApiUrl, accountLoginUrl } from './tracker.js';
 let players = [];
 let filter = 'all';
 let trackerState = emptyTrackerState();
@@ -99,7 +99,17 @@ function renderTracker() {
   const connection = $('tracker-connection');
   if (connection) {
     connection.className = `tracker-connection ${trackerState.connected ? 'is-connected' : ''}`;
-    connection.textContent = trackerState.connected ? `RUST+ / ${trackerState.source}` : (trackerApiUrl() ? 'RUST+ / недоступен' : 'RUST+ / endpoint не настроен');
+    connection.textContent = trackerState.connected ? `RUST+ / ${trackerState.source}` : (trackerApiUrl() ? 'RUST+ / pairing required' : 'RUST+ / endpoint не настроен');
+  }
+  const pairState = $('rustplus-pair-state');
+  const pairHelp = $('rustplus-pair-help');
+  const pairButton = $('rustplus-pair');
+  if (pairState && pairHelp && pairButton) {
+    const ready = account.authenticated && trackerState.connected;
+    pairState.textContent = ready ? 'Подключён' : (account.authenticated ? 'Нужна привязка' : 'Нужен Steam вход');
+    pairState.classList.toggle('status-online', ready);
+    pairHelp.textContent = ready ? 'Rust+ connector отдаёт подтверждённые серверы, игроков и события.' : account.authenticated ? 'Steam подтверждён. Нажми кнопку, чтобы передать запрос в server-side Rust+ connector. Секреты браузер не хранит.' : 'Сначала войди через Steam в карточке слева. Rust+ данные доступны только для твоего аккаунта.';
+    pairButton.disabled = !account.authenticated || trackerPending;
   }
   const list = $('tracker-list'); list.replaceChildren();
   const matching = merged.filter(player => filter === 'all' || player.status === filter);
@@ -184,6 +194,23 @@ async function refreshAccount() {
   try { account = await fetchAccount(); }
   catch { account = emptyAccount(); }
   renderAccount();
+  if ($('tracker-list')) renderTracker();
+}
+async function requestPairing() {
+  const button = $('rustplus-pair');
+  if (!button || !account.authenticated) return;
+  button.disabled = true;
+  try {
+    await requestRustPlusPairing();
+    flash('Rust+ pairing запущен. Обновляю состояние.');
+  } catch (error) {
+    if (error.status === 501 || error.reason === 'rustplus_pairing_connector_not_deployed') flash('Steam подключён, но server-side Rust+ connector ещё не развёрнут.');
+    else if (error.status === 401) flash('Сессия Steam истекла — войди заново.');
+    else flash('Не удалось отправить запрос Rust+ pairing.');
+  } finally {
+    button.disabled = false;
+    refreshTrackerState();
+  }
 }
 async function selectFile(candidate) {
   const selection = ++ocrRun;
@@ -293,6 +320,7 @@ init(); read(); renderTracker();
 $('tracker-api').value = trackerApiUrl();
 $('tracker-api').addEventListener('change', event => { setTrackerApiUrl(event.target.value); trackerState = emptyTrackerState(); renderTracker(); });
 $('refresh-tracker').addEventListener('click', refreshTrackerState);
+$('rustplus-pair').addEventListener('click', requestPairing);
 $('tracker-api-save').addEventListener('click', () => { setTrackerApiUrl($('tracker-api').value); refreshTrackerState(); });
 $('sidebar-account-login').addEventListener('click', () => {
   const url = accountLoginUrl();

@@ -113,6 +113,27 @@ export function accountLoginUrl() {
   return base ? `${base}/auth/steam?return_to=${encodeURIComponent(window.location.href)}` : '';
 }
 
+export async function requestRustPlusPairing(signal) {
+  const base = trackerApiUrl();
+  if (!base) throw new Error('trackerNotConfigured');
+  const response = await fetch(`${base}/account/rustplus/pair`, {
+    method: 'POST',
+    headers: {Accept: 'application/json', 'Content-Type': 'application/json'},
+    credentials: 'include',
+    body: '{}',
+    signal,
+    cache: 'no-store'
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(typeof data.message === 'string' ? data.message : `pairHttp${response.status}`);
+    error.status = response.status;
+    error.reason = typeof data.reason === 'string' ? data.reason : '';
+    throw error;
+  }
+  return data;
+}
+
 export function sessionDuration(start, now = Date.now()) {
   if (!start) return '';
   const timestamp = Date.parse(start);
