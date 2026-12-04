@@ -1,13 +1,14 @@
-import { init, t, el, flash, fmt, copy, settings, setError, showStorageError, fetchPlayer } from './common.js?v=palette-switcher-1';
+import { init, t, el, flash, fmt, copy, settings, setError, showStorageError, fetchPlayer } from './common.js';
 import { steamIdFromInput, extractSteamIds } from './engine.js';
 import { loadPlayers, savePlayers, normalizePlayers, TRACKER_KEY } from './storage.js';
 import { recognizeText } from './ocr.js';
-import { emptyTrackerState, emptyAccount, fetchAccount, fetchTrackerState, requestRustPlusPairing, sessionDuration, trackerApiUrl, setTrackerApiUrl, accountLoginUrl } from './tracker.js';
+import { emptyTrackerState, emptyAccount, fetchAccount, fetchTrackerState, requestRustPlusDiscovery, fetchRustPlusServers, sessionDuration, trackerApiUrl, setTrackerApiUrl, accountLoginUrl } from './tracker.js';
 let players = [];
 let filter = 'all';
 let trackerState = emptyTrackerState();
 let account = emptyAccount();
 let trackerPending = false;
+let rustplusServers = [];
 let currentPlayer = null;
 let file = null;
 let previewUrl = '';
@@ -108,7 +109,7 @@ function renderTracker() {
     const ready = account.authenticated && trackerState.connected;
     pairState.textContent = ready ? 'Подключён' : (account.authenticated ? 'Нужна привязка' : 'Нужен Steam вход');
     pairState.classList.toggle('status-online', ready);
-    pairHelp.textContent = ready ? 'Rust+ connector отдаёт подтверждённые серверы, игроков и события.' : account.authenticated ? 'Steam подтверждён. Нажми кнопку, чтобы передать запрос в server-side Rust+ connector. Секреты браузер не хранит.' : 'Сначала войди через Steam в карточке слева. Rust+ данные доступны только для твоего аккаунта.';
+    pairHelp.textContent = ready ? `Подключённые серверы: ${rustplusServers.length}. Данные приходят из Rust+ connector.` : account.authenticated ? 'Нажми «Найти сервер автоматически», затем в игре открой Esc → Rust+ → «Привязать к серверу». IP, порт и playerToken в браузер вводить не нужно.' : 'Сначала войди через Steam в карточке слева. Rust+ данные доступны только для твоего аккаунта.';
     pairButton.disabled = !account.authenticated || trackerPending;
   }
   const list = $('tracker-list'); list.replaceChildren();
@@ -196,19 +197,25 @@ async function refreshAccount() {
   renderAccount();
   if ($('tracker-list')) renderTracker();
 }
+async function refreshRustPlusServers() {
+  try { rustplusServers = (await fetchRustPlusServers()).servers; }
+  catch { rustplusServers = []; }
+  if ($('tracker-list')) renderTracker();
+}
 async function requestPairing() {
   const button = $('rustplus-pair');
   if (!button || !account.authenticated) return;
   button.disabled = true;
   try {
-    await requestRustPlusPairing();
-    flash('Rust+ pairing запущен. Обновляю состояние.');
+    await requestRustPlusDiscovery();
+    flash('Ожидаю привязку сервера Rust+. Открой Esc → Rust+ в игре.');
   } catch (error) {
     if (error.status === 501 || error.reason === 'rustplus_pairing_connector_not_deployed') flash('Steam подключён, но server-side Rust+ connector ещё не развёрнут.');
     else if (error.status === 401) flash('Сессия Steam истекла — войди заново.');
     else flash('Не удалось отправить запрос Rust+ pairing.');
   } finally {
     button.disabled = false;
+    refreshRustPlusServers();
     refreshTrackerState();
   }
 }
@@ -328,6 +335,7 @@ $('sidebar-account-login').addEventListener('click', () => {
   else flash('Сначала укажи Rust+ backend endpoint');
 });
 refreshAccount();
+refreshRustPlusServers();
 $('check-form').addEventListener('submit',event => { event.preventDefault(); check($('steamid').value); });
 $('add-form').addEventListener('submit',event => {
   event.preventDefault(); const id = steamIdFromInput($('add-id').value);

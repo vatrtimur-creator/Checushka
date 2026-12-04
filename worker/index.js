@@ -22,10 +22,11 @@ export default {
       if (url.pathname === '/account/servers' && request.method === 'GET') return accountServers(request, env, headers);
       if (url.pathname === '/account/tracker/state' && request.method === 'GET') return accountTrackerState(request, env, headers);
       if (url.pathname === '/account/rustplus/pair' && request.method === 'POST') return pairRustPlus(request, env, headers);
+      if (url.pathname === '/account/rustplus/pairing/complete' && request.method === 'POST') return completeRustPlusPairing(request, env, headers);
       if (url.pathname === '/tracker/state' && request.method === 'GET') {
         return json({ ok: false, source: 'rustplus', status: 'auth_required', message: 'Sign in through Steam for personal tracker data' }, 401, headers);
       }
-      return json({ ok: true, service: 'rustplus-bridge', endpoints: ['/health', '/auth/steam', '/auth/callback', '/auth/me', '/auth/logout', '/account/servers', '/account/tracker/state', '/account/rustplus/pair'] }, 200, headers);
+      return json({ ok: true, service: 'rustplus-bridge', endpoints: ['/health', '/auth/steam', '/auth/callback', '/auth/me', '/auth/logout', '/account/servers', '/account/tracker/state', '/account/rustplus/pair', '/account/rustplus/pairing/complete'] }, 200, headers);
     } catch (error) {
       return json({ ok: false, error: 'internal_error', message: error instanceof Error ? error.message : 'Unexpected error' }, 500, headers);
     }
@@ -117,6 +118,8 @@ function logout(headers) {
 async function accountServers(request, env, headers) {
   const session = await requireSession(request, env, headers);
   if (session instanceof Response) return session;
+  const live = await connectorRequest(env, `/v1/accounts/${session.steamid}/servers`);
+  if (live) return json(live.data, live.status, headers);
   return json({ source: 'rust-plus', connected: false, reason: 'pairing_required', servers: [] }, 200, headers);
 }
 
@@ -137,6 +140,17 @@ async function pairRustPlus(request, env, headers) {
     if (live) return json(live.data, live.status, headers);
   }
   return json({ ok: false, status: 'not_configured', reason: 'rustplus_pairing_connector_not_deployed', owner_steamid: session.steamid, message: 'Rust+ pairing requires a server-side player token and persistent connector; no token was accepted or stored.' }, 501, headers);
+}
+
+async function completeRustPlusPairing(request, env, headers) {
+  const session = await requireSession(request, env, headers);
+  if (session instanceof Response) return session;
+  if (env.RUSTPLUS_CONNECTOR_URL && env.RUSTPLUS_CONNECTOR_SECRET) {
+    const body = await request.json().catch(() => ({}));
+    const live = await connectorRequest(env, `/v1/accounts/${session.steamid}/pairing/complete`, { method: 'POST', body: JSON.stringify(body) });
+    if (live) return json(live.data, live.status, headers);
+  }
+  return json({ ok: false, status: 'not_configured', reason: 'rustplus_pairing_connector_not_deployed', message: 'Rust+ connector is not configured.' }, 501, headers);
 }
 
 async function connectorRequest(env, path, init = {}) {

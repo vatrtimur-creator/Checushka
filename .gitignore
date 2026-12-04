@@ -9,3 +9,6 @@ coverage/
 test-results/
 playwright-report/
 dist/
+connector/data/
+connector/*.config.json
+connector/.connector-*

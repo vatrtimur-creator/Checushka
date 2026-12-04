@@ -59,7 +59,7 @@ export function setError(id, message) {
 function apply() {
   document.documentElement.lang = settings.language;
   document.documentElement.dataset.theme = settings.theme;
-  const queryPalette = new URLSearchParams(location.search).get('palette');
+  const queryPalette = new URLSearchParams(globalThis.location?.search || '').get('palette');
   document.documentElement.dataset.palette = ['slate', 'coast', 'wine', 'violet', 'ocean', 'cabernet', 'clay'].includes(queryPalette) ? queryPalette : settings.palette;
   document.documentElement.dataset.font = settings.font;
   document.body.classList.toggle('sidebar-collapsed', settings.collapsed);

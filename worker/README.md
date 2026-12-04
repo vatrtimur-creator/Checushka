@@ -19,4 +19,5 @@ Routes:
 - `GET /auth/me` returns only the current signed-in account.
 - `GET|POST /auth/logout` clears the session.
 - `GET /account/servers` and `GET /account/tracker/state` are isolated to the authenticated Steam account.
-- `POST /account/rustplus/pair` proxies to the private connector when configured, otherwise returns `501 pairing_required`.
+- `POST /account/rustplus/pair` starts the RustCheck-style discovery wait when configured; the connector receives the official Rust+ pairing notification rather than asking the browser for IP/port.
+- `POST /account/rustplus/pairing/complete` accepts only a pairing notification for the signed-in SteamID and proxies it to the private connector.

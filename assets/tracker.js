@@ -134,6 +134,24 @@ export async function requestRustPlusPairing(signal) {
   return data;
 }
 
+export async function requestRustPlusDiscovery(signal) {
+  const base = trackerApiUrl();
+  if (!base) throw new Error('trackerNotConfigured');
+  const response = await fetch(`${base}/account/rustplus/pair`, {method:'POST', headers:{Accept:'application/json', 'Content-Type':'application/json'}, credentials:'include', body:JSON.stringify({mode:'discover'}), signal, cache:'no-store'});
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) { const error = new Error(data.message || `pairHttp${response.status}`); error.status = response.status; error.reason = data.reason || ''; throw error; }
+  return data;
+}
+
+export async function fetchRustPlusServers(signal) {
+  const base = trackerApiUrl();
+  if (!base) return {servers: []};
+  const response = await fetch(`${base}/account/servers`, {headers:{Accept:'application/json'}, credentials:'include', signal, cache:'no-store'});
+  if (!response.ok) throw new Error(`serversHttp${response.status}`);
+  const data = await response.json();
+  return {servers: Array.isArray(data?.servers) ? data.servers : []};
+}
+
 export function sessionDuration(start, now = Date.now()) {
   if (!start) return '';
   const timestamp = Date.parse(start);

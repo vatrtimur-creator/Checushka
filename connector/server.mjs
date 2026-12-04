@@ -27,12 +27,14 @@ async function handle(request, response) {
   const url = new URL(request.url, `http://${request.headers.host || 'localhost'}`);
   try {
     if (url.pathname === '/health' && request.method === 'GET') return json(response, 200, {ok:true, service:'rustplus-account-connector', accounts:accounts.size});
-    const match = url.pathname.match(/^\/v1\/accounts\/(\d{17})(?:\/(state|pair|refresh))?$/);
+    const match = url.pathname.match(/^\/v1\/accounts\/(\d{17})(?:\/(state|servers|pair|pairing\/complete|refresh))?$/);
     if (!match) return json(response, 404, {ok:false, error:'not_found'});
     const steamid = match[1];
     const action = match[2] || 'state';
     if (action === 'state' && request.method === 'GET') return json(response, 200, publicState(accountFor(steamid)));
+    if (action === 'servers' && request.method === 'GET') return json(response, 200, {ok:true, source:'rust-plus', servers:serverList(accountFor(steamid))});
     if (action === 'pair' && request.method === 'POST') return pair(response, steamid, await readJson(request));
+    if (action === 'pairing/complete' && request.method === 'POST') return completePairing(response, steamid, await readJson(request));
     if (action === 'refresh' && request.method === 'POST') return refresh(response, steamid);
     return json(response, 405, {ok:false, error:'method_not_allowed'});
   } catch (error) {
@@ -42,6 +44,9 @@ async function handle(request, response) {
 }
 
 async function pair(response, steamid, body) {
+  if (body?.mode === 'discover') {
+    return json(response, 202, {ok:true, status:'waiting_for_rustplus_pairing', owner_steamid:steamid, message:'Pair the server in Rust with Esc → Rust+ → Pair with Server, then submit the pairing notification to this account.'});
+  }
   const input = body?.server && typeof body.server === 'object' ? body.server : body;
   const host = String(input?.ip || input?.host || '').trim();
   const port = Number(input?.port);
@@ -57,6 +62,18 @@ async function pair(response, steamid, body) {
   await persistAccounts();
   await connectAccount(account);
   return json(response, 202, {ok:true, status:'pairing_started', state:publicState(account)});
+}
+
+async function completePairing(response, steamid, body) {
+  const input = body?.server && typeof body.server === 'object' ? body.server : body;
+  const playerId = String(input?.playerId || input?.player_id || input?.steamid || '').trim();
+  if (playerId && playerId !== steamid) return json(response, 403, {ok:false, error:'pairing_account_mismatch'});
+  return pair(response, steamid, {
+    host: input?.ip || input?.host,
+    port: input?.port,
+    player_token: input?.playerToken || input?.player_token,
+    name: input?.name || input?.serverName || ''
+  });
 }
 
 function refresh(response, steamid) {
@@ -124,6 +141,19 @@ function emptyState(steamid) {
 
 function publicState(account) {
   return {...account.state, owner_steamid:account.steamid};
+}
+
+function serverList(account) {
+  if (!account?.config?.host || !account?.config?.port) return [];
+  return [{
+    id: account.config.id || `${account.config.host}:${account.config.port}`,
+    name: account.config.name || account.config.host,
+    host: account.config.host,
+    port: account.config.port,
+    connected: account.state.connected === true,
+    selected: true,
+    source: 'rust-plus'
+  }];
 }
 
 async function loadAccounts() {
