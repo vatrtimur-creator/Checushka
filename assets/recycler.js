@@ -1,6 +1,6 @@
 import { ITEMS, RECYCLERS } from './data.js';
 import { calculateRecycle, validQuantity } from './engine.js';
-import { init, t, el, fmt, copy, setError, settings } from './common.js';
+import { init, t, el, fmt, copy, setError, settings } from './common.js?v=palette-switcher-1';
 const $ = id => document.getElementById(id);
 const catalog = ITEMS.filter(item => !item.hidden).sort((a,b) => a.name.localeCompare(b.name,'en'));
 let basket = [];

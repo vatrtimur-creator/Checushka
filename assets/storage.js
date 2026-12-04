@@ -33,6 +33,7 @@ export function readSettings(storage) {
   const value = JSON.parse(storage.getItem(SETTINGS_KEY) || '{}');
   return {
     theme: value.theme === 'light' ? 'light' : 'dark',
+    palette: ['slate', 'coast', 'wine', 'violet', 'ocean', 'cabernet', 'clay'].includes(value.palette) ? value.palette : 'slate',
     font: ['small', 'medium', 'large'].includes(value.font) ? value.font : 'medium',
     language: value.language === 'en' ? 'en' : 'ru',
     collapsed: value.collapsed === true,

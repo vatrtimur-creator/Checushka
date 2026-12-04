@@ -1,4 +1,4 @@
-import { init, t, el, flash, fmt, copy, settings, setError, showStorageError, fetchPlayer } from './common.js';
+import { init, t, el, flash, fmt, copy, settings, setError, showStorageError, fetchPlayer } from './common.js?v=palette-switcher-1';
 import { steamIdFromInput, extractSteamIds } from './engine.js';
 import { loadPlayers, savePlayers, normalizePlayers, TRACKER_KEY } from './storage.js';
 import { recognizeText } from './ocr.js';

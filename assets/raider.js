@@ -1,6 +1,6 @@
 import { RAID_TARGETS, DATA_META } from './data.js';
 import { calculateRaid, validQuantity } from './engine.js';
-import { init, t, el, fmt, setError, settings } from './common.js';
+import { init, t, el, fmt, setError, settings } from './common.js?v=palette-switcher-1';
 const $ = id => document.getElementById(id);
 const labels = {
   'explosive.timed':['C4 / Взрывчатка с таймером','C4 / Timed explosive charge'],
