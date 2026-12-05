@@ -104,8 +104,11 @@ function renderTracker() {
   }
   for (const player of matching) {
     const row = el('article',{class:'player-row'});
-    row.append(el('h3',{},[el('a',{href:`https://steamcommunity.com/profiles/${player.steamid}`,target:'_blank',rel:'noopener noreferrer',text:player.nickname || player.steamid})]));
-    if (player.nickname) row.append(el('div',{class:'player-id',text:player.steamid}));
+    const status = ['online','offline','unknown'].includes(player.status) ? player.status : 'unknown';
+    const avatar = player.avatar_url ? el('img',{class:`player-avatar status-${status}`,src:player.avatar_url,alt:'',loading:'lazy',referrerpolicy:'no-referrer'}) : el('div',{class:`player-avatar player-avatar-fallback status-${status}`,'aria-hidden':'true',text:'ID'});
+    if (avatar.tagName === 'IMG') avatar.addEventListener('error',() => avatar.replaceWith(el('div',{class:`player-avatar player-avatar-fallback status-${status}`,'aria-hidden':'true',text:'ID'})),{once:true});
+    const identity = el('div',{class:'player-identity'},[avatar,el('div',{class:'player-copy'},[el('h3',{},[el('a',{href:`https://steamcommunity.com/profiles/${player.steamid}`,target:'_blank',rel:'noopener noreferrer',text:player.nickname || player.steamid})]),...(player.nickname ? [el('div',{class:'player-id',text:player.steamid})] : [])])]);
+    row.append(identity);
     const label = el('label',{for:`note-${player.steamid}`,text:t('note')});
     const note = el('textarea',{id:`note-${player.steamid}`,maxlength:'2000','aria-label':`${t('note')} ${player.steamid}`}); note.value = player.notes;
     const save = () => { player.notes = note.value; return persist(); };
@@ -115,6 +118,13 @@ function renderTracker() {
     row.append(label,note);
     const badge = el('span',{class:`badge ${player.status === 'online' ? 'status-online' : ''}`,text:t(player.status || 'unknown')});
     const actions = el('div',{class:'player-actions'});
+    const toggle = el('button',{type:'button',class:'note-toggle','aria-expanded':'false','aria-label':t('showNote'),title:t('showNote'),text:'⌄'});
+    toggle.addEventListener('click',() => {
+      const open = row.classList.toggle('notes-open');
+      toggle.setAttribute('aria-expanded',String(open));
+      toggle.setAttribute('aria-label',t(open ? 'hideNote' : 'showNote'));
+      toggle.title = t(open ? 'hideNote' : 'showNote');
+    });
     const refresh = el('button',{type:'button',text:t('refresh')}); refresh.disabled = !settings.api || pending.has(player.steamid); refresh.title = settings.api ? t('refresh') : t('apiNotConfigured');
     refresh.addEventListener('click',async () => {
       pending.add(player.steamid); refresh.disabled = true;
@@ -124,7 +134,7 @@ function renderTracker() {
     });
     const remove = el('button',{type:'button',class:'danger',text:t('remove'),'aria-label':`${t('remove')} ${player.steamid}`});
     remove.addEventListener('click',() => { players = players.filter(item => item.steamid !== player.steamid); const saved = persist(); renderTracker(); if (saved) flash(t('deleted')); });
-    actions.append(badge,refresh,remove); row.append(actions);
+    actions.append(badge,toggle,refresh,remove); row.append(actions);
     if (player.checkedAt) row.append(el('p',{class:'hint',text:t('checkedAt',{time:new Date(player.checkedAt).toLocaleTimeString(settings.language)})}));
     list.append(row);
   }

@@ -11,9 +11,15 @@ export function normalizePlayers(value) {
     const steamid = steamIdFromInput(player.steamid);
     if (!steamid || seen.has(steamid)) throw new Error('invalidImport');
     seen.add(steamid);
+    let avatar_url = '';
+    try {
+      const url = new URL(typeof player.avatar_url === 'string' ? player.avatar_url : '');
+      if (url.protocol === 'https:') avatar_url = url.href;
+    } catch { /* Аватар необязателен. */ }
     return {
       steamid,
       nickname: typeof player.nickname === 'string' ? player.nickname.slice(0, 128) : '',
+      avatar_url,
       notes: typeof player.notes === 'string' ? player.notes.slice(0, 2000) : '',
       addedAt: Number.isFinite(player.addedAt) ? player.addedAt : Date.now(),
       status: 'unknown',
