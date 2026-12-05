@@ -323,3 +323,173 @@ input,select,textarea{border-color:#315B3C;background:#101D17}input:focus,select
 
 /* Palette switcher control */
 .palette-field select{border-color:var(--accent)}
+
+/* Shared sidebar width: visual themes stay independent from layout size. */
+@media (min-width: 1021px) { :root { --sidebar: 330px; } }
+
+/* Block shape setting, matching the working RustUtil control. */
+:root { --block-radius: 15px; --control-radius: 10px; }
+:root[data-shape="sharp"] { --block-radius: 3px; --control-radius: 3px; }
+:root[data-shape="soft"] { --block-radius: 15px; --control-radius: 10px; }
+:root[data-shape="round"] { --block-radius: 24px; --control-radius: 17px; }
+:root[data-shape="sharp"] .panel, :root[data-shape="sharp"] .raid-card, :root[data-shape="sharp"] .tracker-player, :root[data-shape="sharp"] .activity-panel, :root[data-shape="sharp"] .tracker-endpoint, :root[data-shape="sharp"] .rustplus-setup { border-radius: var(--block-radius); }
+:root[data-shape="soft"] .panel, :root[data-shape="soft"] .raid-card, :root[data-shape="soft"] .tracker-player, :root[data-shape="soft"] .activity-panel, :root[data-shape="soft"] .tracker-endpoint, :root[data-shape="soft"] .rustplus-setup { border-radius: var(--block-radius); }
+:root[data-shape="round"] .panel, :root[data-shape="round"] .raid-card, :root[data-shape="round"] .tracker-player, :root[data-shape="round"] .activity-panel, :root[data-shape="round"] .tracker-endpoint, :root[data-shape="round"] .rustplus-setup { border-radius: var(--block-radius); }
+:root[data-shape="sharp"] input, :root[data-shape="sharp"] select, :root[data-shape="sharp"] textarea, :root[data-shape="sharp"] button { border-radius: var(--control-radius); }
+:root[data-shape="soft"] input, :root[data-shape="soft"] select, :root[data-shape="soft"] textarea, :root[data-shape="soft"] button { border-radius: var(--control-radius); }
+:root[data-shape="round"] input, :root[data-shape="round"] select, :root[data-shape="round"] textarea, :root[data-shape="round"] button { border-radius: var(--control-radius); }
+
+/* Liquid Glass: transfer the finish, not the widget placement. */
+:root[data-palette="liquid"] { --accent:#a99bff; --accent-ink:#e2dcff; --bg:#070a14; --panel:rgba(255,255,255,.065); --input:rgba(255,255,255,.06); --line:rgba(226,242,255,.32); --text:#f4f7ff; --muted:#b0b9ca; --soft:rgba(255,255,255,.1); --good:#9ff4d0; --sidebar:330px; }
+:root[data-palette="liquid"] body { background:radial-gradient(circle at 10% 8%,rgba(91,215,255,.34),transparent 28rem),radial-gradient(circle at 88% 12%,rgba(205,126,255,.3),transparent 30rem),radial-gradient(circle at 48% 100%,rgba(82,255,221,.2),transparent 28rem),#070a14; }
+:root[data-palette="liquid"] .app { background:rgba(8,13,27,.34); border-color:rgba(226,242,255,.28); box-shadow:0 24px 80px rgba(0,0,0,.42); backdrop-filter:blur(24px) saturate(170%); -webkit-backdrop-filter:blur(24px) saturate(170%); }
+:root[data-palette="liquid"] .sidebar, :root[data-palette="liquid"] .rightbar { background:linear-gradient(145deg,rgba(255,255,255,.1),rgba(10,16,38,.3)); border-color:rgba(226,242,255,.24); backdrop-filter:blur(28px) saturate(175%); -webkit-backdrop-filter:blur(28px) saturate(175%); }
+:root[data-palette="liquid"] .workspace { background:rgba(13,20,43,.2); }
+:root[data-palette="liquid"] .brand, :root[data-palette="liquid"] .sidebar-account, :root[data-palette="liquid"] .panel, :root[data-palette="liquid"] .raid-card, :root[data-palette="liquid"] .tracker-player, :root[data-palette="liquid"] .activity-panel, :root[data-palette="liquid"] .tracker-endpoint, :root[data-palette="liquid"] .rustplus-setup { background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(255,255,255,.045) 42%,rgba(28,47,88,.1)); border-color:rgba(226,242,255,.38); box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 18px 50px rgba(0,0,0,.2); backdrop-filter:blur(22px) saturate(180%); -webkit-backdrop-filter:blur(22px) saturate(180%); }
+:root[data-palette="liquid"] input, :root[data-palette="liquid"] select, :root[data-palette="liquid"] textarea, :root[data-palette="liquid"] button { background:linear-gradient(135deg,rgba(255,255,255,.15),rgba(255,255,255,.04)); border-color:rgba(226,242,255,.35); backdrop-filter:blur(16px) saturate(160%); -webkit-backdrop-filter:blur(16px) saturate(160%); }
+:root[data-palette="liquid"] button.primary { background:linear-gradient(135deg,rgba(179,156,255,.62),rgba(100,205,226,.3)); border-color:rgba(226,242,255,.55); color:#fff; }
+:root[data-palette="liquid"] .panel:before { background:linear-gradient(90deg,#86ecff,#a99bff,transparent 76%); }
+
+/* Old Rust: keep Checushka's existing dashboard structure, add only Rust atmosphere and palette. */
+:root[data-palette="rustclassic"] { --accent:#c6813e; --accent-ink:#efbd70; --bg:#10130e; --panel:rgba(24,25,19,.62); --input:rgba(17,19,13,.72); --line:rgba(194,158,83,.3); --text:#f0e4c5; --muted:#b7ad8f; --soft:rgba(72,67,42,.58); --good:#a8be84; --sidebar:330px; }
+:root[data-palette="rustclassic"] body { background:linear-gradient(90deg,rgba(10,11,8,.78),rgba(10,11,8,.48) 31%,rgba(10,11,8,.6)),url('./old-rust-reference.jpeg') center/cover fixed; }
+:root[data-palette="rustclassic"] .app { background:rgba(17,19,13,.38); border-color:rgba(194,158,83,.24); box-shadow:0 24px 80px rgba(0,0,0,.48); }
+:root[data-palette="rustclassic"] .sidebar, :root[data-palette="rustclassic"] .rightbar { background:linear-gradient(180deg,rgba(12,14,10,.94),rgba(23,26,16,.78)); border-color:rgba(194,158,83,.26); }
+:root[data-palette="rustclassic"] .workspace { background:linear-gradient(90deg,rgba(8,10,7,.2),transparent); }
+:root[data-palette="rustclassic"] .brand, :root[data-palette="rustclassic"] .sidebar-account { background:rgba(24,25,19,.62); border-color:rgba(194,158,83,.25); }
+:root[data-palette="rustclassic"] .nav a { color:rgba(231,224,189,.72); }
+:root[data-palette="rustclassic"] .nav a:hover, :root[data-palette="rustclassic"] .nav a[aria-current="page"] { color:#f0d28b; background:linear-gradient(90deg,rgba(185,126,51,.2),transparent); box-shadow:inset 0 0 0 1px rgba(194,158,83,.24); }
+:root[data-palette="rustclassic"] .panel, :root[data-palette="rustclassic"] .raid-card, :root[data-palette="rustclassic"] .tracker-player, :root[data-palette="rustclassic"] .activity-panel, :root[data-palette="rustclassic"] .tracker-endpoint, :root[data-palette="rustclassic"] .rustplus-setup { background:rgba(24,25,19,.5); border-color:rgba(194,158,83,.24); box-shadow:0 18px 50px rgba(0,0,0,.2); }
+:root[data-palette="rustclassic"] .panel:before { background:linear-gradient(90deg,#c6813e,#d2bb78,transparent 76%); }
+
+/* Mobile drawer, preserving the existing desktop sidebar and collapse control. */
+.mobile-menu-toggle, .mobile-menu-overlay { display:none; }
+@media (max-width:760px) {
+  .mobile-menu-toggle { display:grid; place-items:center; position:fixed; top:10px; left:12px; z-index:60; width:40px; height:40px; padding:0; border:1px solid var(--line); background:var(--panel); color:var(--text); box-shadow:0 8px 24px #0004; }
+  .mobile-menu-overlay { display:block; position:fixed; inset:0; z-index:49; width:100%; height:100%; padding:0; border:0; background:rgba(0,0,0,.58); opacity:0; pointer-events:none; }
+  body.mobile-nav-open .mobile-menu-overlay { opacity:1; pointer-events:auto; }
+  .sidebar { position:fixed; inset:0 auto 0 0; z-index:55; width:min(330px,88vw); height:100vh; overflow:auto; transform:translateX(-105%); transition:transform .24s ease; box-shadow:18px 0 50px #0007; }
+  body.mobile-nav-open .sidebar { transform:translateX(0); }
+  .sidebar .nav { flex-direction:column; gap:4px; }
+  .sidebar .nav a { flex:initial; padding:12px 13px; border:0; border-left:2px solid transparent; }
+  .sidebar .nav a[aria-current="page"] { border-bottom:0; border-left-color:var(--accent); }
+  .sidebar-end { display:block; }
+  .workspace { padding-top:64px; }
+}
+
+/* Settings live as a sidebar destination, like the RustUtil-Tracker layout. */
+.settings-view { display:none; max-width:980px; }
+.settings-route .settings-view { display:block; }
+.settings-route .workspace > .page-intro,
+.settings-route .workspace > .two-col,
+.settings-route .workspace > #storage-error,
+.settings-route .workspace > #checker-error,
+.settings-route .workspace > #player-result,
+.settings-route .workspace > .tracker-panel,
+.settings-route .workspace > .mobile-settings,
+.settings-route .workspace > .workspace-footer { display:none; }
+.settings-view .section-head { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; margin-bottom:24px; }
+.settings-view .section-head h1 { margin:5px 0 0; }
+.settings-view > .eyebrow { margin-bottom:8px; }
+.settings-view .settings-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin:20px 0; }
+.settings-view .field { min-width:0; }
+.settings-view .api-help { margin-top:18px; }
+.settings-view .system-value { margin-top:5px; font-weight:700; }
+@media (max-width:760px) {
+  .settings-view { padding:0 4px; }
+  .settings-view .section-head { align-items:flex-start; }
+  .settings-view .settings-fields { grid-template-columns:1fr; }
+}
+
+/* Light Liquid Glass: bright frosted surfaces with the same dashboard geometry. */
+:root[data-palette="liquid"][data-theme="light"] { --accent:#5868d9; --accent-ink:#33418f; --bg:#eaf4ff; --panel:rgba(255,255,255,.58); --input:rgba(255,255,255,.68); --line:rgba(73,116,168,.3); --text:#17243c; --muted:#536987; --soft:rgba(255,255,255,.56); --good:#19734e; }
+:root[data-palette="liquid"][data-theme="light"] body { background:radial-gradient(circle at 10% 6%,rgba(107,222,255,.6),transparent 30rem),radial-gradient(circle at 88% 0%,rgba(190,164,255,.6),transparent 31rem),radial-gradient(circle at 52% 100%,rgba(104,240,208,.42),transparent 32rem),#eaf4ff; }
+:root[data-palette="liquid"][data-theme="light"] .app { background:rgba(255,255,255,.48); border-color:rgba(79,125,179,.28); box-shadow:0 24px 80px rgba(66,103,145,.2); backdrop-filter:blur(24px) saturate(155%); -webkit-backdrop-filter:blur(24px) saturate(155%); }
+:root[data-palette="liquid"][data-theme="light"] .sidebar, :root[data-palette="liquid"][data-theme="light"] .rightbar { background:linear-gradient(145deg,rgba(255,255,255,.72),rgba(222,239,255,.55)); border-color:rgba(79,125,179,.28); backdrop-filter:blur(28px) saturate(165%); -webkit-backdrop-filter:blur(28px) saturate(165%); }
+:root[data-palette="liquid"][data-theme="light"] .workspace { background:rgba(244,250,255,.27); }
+:root[data-palette="liquid"][data-theme="light"] .brand, :root[data-palette="liquid"][data-theme="light"] .sidebar-account, :root[data-palette="liquid"][data-theme="light"] .panel, :root[data-palette="liquid"][data-theme="light"] .raid-card, :root[data-palette="liquid"][data-theme="light"] .tracker-player, :root[data-palette="liquid"][data-theme="light"] .activity-panel, :root[data-palette="liquid"][data-theme="light"] .tracker-endpoint, :root[data-palette="liquid"][data-theme="light"] .rustplus-setup { background:linear-gradient(145deg,rgba(255,255,255,.76),rgba(224,241,255,.44) 52%,rgba(205,218,255,.28)); border-color:rgba(79,125,179,.32); box-shadow:inset 0 1px 0 rgba(255,255,255,.92),0 18px 50px rgba(66,103,145,.14); backdrop-filter:blur(22px) saturate(170%); -webkit-backdrop-filter:blur(22px) saturate(170%); }
+:root[data-palette="liquid"][data-theme="light"] input, :root[data-palette="liquid"][data-theme="light"] select, :root[data-palette="liquid"][data-theme="light"] textarea, :root[data-palette="liquid"][data-theme="light"] button { background:linear-gradient(135deg,rgba(255,255,255,.82),rgba(221,239,255,.5)); border-color:rgba(79,125,179,.34); color:#17243c; backdrop-filter:blur(16px) saturate(155%); -webkit-backdrop-filter:blur(16px) saturate(155%); }
+:root[data-palette="liquid"][data-theme="light"] button.primary { background:linear-gradient(135deg,#6879e6,#56b8d0); border-color:#5868d9; color:#fff; }
+:root[data-palette="liquid"][data-theme="light"] .panel:before { background:linear-gradient(90deg,#35bfe8,#7c6bea,transparent 76%); }
+
+/* Light Old Rust: sunlit dusty olive, rust and parchment over the original reference. */
+:root[data-palette="rustclassic"][data-theme="light"] { --accent:#a85d2c; --accent-ink:#713918; --bg:#e6dfc8; --panel:rgba(244,238,215,.7); --input:rgba(255,249,229,.82); --line:rgba(117,103,62,.35); --text:#322b1b; --muted:#71684d; --soft:rgba(218,205,167,.6); --good:#4e7348; }
+:root[data-palette="rustclassic"][data-theme="light"] body { background:linear-gradient(90deg,rgba(247,241,220,.84),rgba(232,225,199,.48) 35%,rgba(245,238,214,.66)),url('./old-rust-reference.jpeg') center/cover fixed; }
+:root[data-palette="rustclassic"][data-theme="light"] .app { background:rgba(247,242,222,.56); border-color:rgba(117,103,62,.3); box-shadow:0 24px 80px rgba(72,58,27,.2); }
+:root[data-palette="rustclassic"][data-theme="light"] .sidebar, :root[data-palette="rustclassic"][data-theme="light"] .rightbar { background:linear-gradient(180deg,rgba(238,231,205,.95),rgba(219,210,177,.86)); border-color:rgba(117,103,62,.34); }
+:root[data-palette="rustclassic"][data-theme="light"] .workspace { background:linear-gradient(90deg,rgba(255,250,231,.35),transparent); }
+:root[data-palette="rustclassic"][data-theme="light"] .brand, :root[data-palette="rustclassic"][data-theme="light"] .sidebar-account { background:rgba(215,202,164,.62); border-color:rgba(117,103,62,.3); }
+:root[data-palette="rustclassic"][data-theme="light"] .nav a { color:rgba(62,54,32,.76); }
+:root[data-palette="rustclassic"][data-theme="light"] .nav a:hover, :root[data-palette="rustclassic"][data-theme="light"] .nav a[aria-current="page"] { color:#713918; background:linear-gradient(90deg,rgba(168,93,44,.18),transparent); box-shadow:inset 0 0 0 1px rgba(117,103,62,.28); }
+:root[data-palette="rustclassic"][data-theme="light"] .panel, :root[data-palette="rustclassic"][data-theme="light"] .raid-card, :root[data-palette="rustclassic"][data-theme="light"] .tracker-player, :root[data-palette="rustclassic"][data-theme="light"] .activity-panel, :root[data-palette="rustclassic"][data-theme="light"] .tracker-endpoint, :root[data-palette="rustclassic"][data-theme="light"] .rustplus-setup { background:rgba(247,242,222,.7); border-color:rgba(117,103,62,.3); box-shadow:0 18px 50px rgba(72,58,27,.12); }
+:root[data-palette="rustclassic"][data-theme="light"] input, :root[data-palette="rustclassic"][data-theme="light"] select, :root[data-palette="rustclassic"][data-theme="light"] textarea, :root[data-palette="rustclassic"][data-theme="light"] button { background:rgba(255,249,229,.84); border-color:rgba(117,103,62,.36); color:#322b1b; }
+:root[data-palette="rustclassic"][data-theme="light"] button.primary { background:linear-gradient(135deg,#b86c34,#8e4d27); border-color:#8e4d27; color:#fff8e5; }
+:root[data-palette="rustclassic"][data-theme="light"] .panel:before { background:linear-gradient(90deg,#a85d2c,#b99b54,transparent 76%); }
+
+/* Explicit interaction layers: the drawer must remain above the scrim and clickable. */
+.sidebar { position:relative; z-index:2; pointer-events:auto; }
+.sidebar .nav, .sidebar .nav a, .sidebar button, .sidebar .brand { position:relative; z-index:3; pointer-events:auto; }
+@media (max-width:760px) {
+  .mobile-menu-overlay { z-index:90; }
+  .sidebar { z-index:100; pointer-events:auto; }
+  .mobile-menu-toggle { z-index:110; pointer-events:auto; }
+  body:not(.mobile-nav-open) .sidebar { pointer-events:none; }
+  body.mobile-nav-open .sidebar { pointer-events:auto; }
+  body.mobile-nav-open .sidebar .nav a, body.mobile-nav-open .sidebar button, body.mobile-nav-open .sidebar .brand { pointer-events:auto; }
+}
+
+/* Must come after shared layer rules: restore the mobile drawer geometry. */
+@media (max-width:760px) {
+  .sidebar { position:fixed; inset:0 auto 0 0; z-index:100; width:min(330px,88vw); height:100vh; overflow:auto; transform:translateX(-105%); transition:transform .24s ease; pointer-events:none; }
+  body.mobile-nav-open .sidebar { transform:translateX(0); pointer-events:auto; }
+}
+
+/* The scrim is an interaction layer, not a glass control. Never blur the page through it. */
+.mobile-menu-overlay,
+.mobile-menu-overlay:hover,
+.mobile-menu-overlay:focus,
+.mobile-menu-overlay:active {
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+  filter:none !important;
+  background:rgba(0,0,0,.58) !important;
+  border:0 !important;
+  box-shadow:none !important;
+  outline:0;
+}
+.mobile-menu-toggle { backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
+
+/* Mobile navigation is a solid interaction surface; glass belongs to its inner cards. */
+@media (max-width:760px) {
+  .sidebar {
+    background:var(--bg) !important;
+    background-image:none !important;
+    backdrop-filter:none !important;
+    -webkit-backdrop-filter:none !important;
+    isolation:isolate;
+    opacity:1 !important;
+  }
+  :root[data-palette="liquid"][data-theme="dark"] .sidebar { background:#0b1020 !important; }
+  :root[data-palette="liquid"][data-theme="light"] .sidebar { background:#eaf4ff !important; }
+  :root[data-palette="rustclassic"][data-theme="dark"] .sidebar { background:#10130e !important; }
+  :root[data-palette="rustclassic"][data-theme="light"] .sidebar { background:#e6dfc8 !important; }
+}
+
+/* Keep the mobile drawer readable and layered without turning Liquid Glass into black. */
+@media (max-width:760px) {
+  :root[data-palette="liquid"][data-theme="dark"] .sidebar { background:rgba(35,56,88,.94) !important; border-right-color:rgba(180,220,255,.38) !important; }
+  :root[data-palette="liquid"][data-theme="light"] .sidebar { background:rgba(236,247,255,.94) !important; border-right-color:rgba(79,125,179,.36) !important; }
+  :root[data-palette="rustclassic"][data-theme="dark"] .sidebar { background:rgba(37,42,27,.96) !important; }
+  :root[data-palette="rustclassic"][data-theme="light"] .sidebar { background:rgba(244,238,215,.96) !important; }
+}
+
+.decay-calculator { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; }
+.decay-results { min-height:100%; }
+.decay-time { display:flex; flex-direction:column; gap:8px; margin:20px 0 28px; }
+.decay-time strong { color:var(--accent-ink); font:clamp(1.7rem,4vw,2.8rem) var(--mono); letter-spacing:-.06em; }
+.decay-time span { color:var(--muted); font:.75rem var(--mono); text-transform:uppercase; letter-spacing:.08em; }
+.decay-stats { display:grid; gap:14px; margin:0 0 20px; }
+.decay-stats div { border-top:1px solid var(--line); padding-top:12px; }
+.decay-stats dt { color:var(--muted); font:.7rem var(--mono); text-transform:uppercase; letter-spacing:.06em; }
+.decay-stats dd { margin:6px 0 0; color:var(--text); font-weight:700; }
+@media (max-width:760px) { .decay-calculator { grid-template-columns:1fr; gap:0; } .decay-calculator > .panel { margin-bottom:18px; } }

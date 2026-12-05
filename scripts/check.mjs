@@ -15,7 +15,7 @@ for (const name of ['index.html','raider/index.html','recycler/index.html','deca
     const link = match[1];
     if (/^(?:https?:|data:|#)/.test(link)) continue;
     if (link.startsWith('/')) throw new Error(`${name}: absolute local path ${link}`);
-    await exists(resolve(dirname(path),link));
+    await exists(resolve(dirname(path),link.split(/[?#]/,1)[0]));
   }
   for (const match of html.matchAll(/<label[^>]*\bfor="([^"]+)"/g)) {
     if (!ids.includes(match[1])) throw new Error(`${name}: missing label target ${match[1]}`);
@@ -26,7 +26,7 @@ for (const entry of await readdir(resolve(root,'assets'))) {
   const path = resolve(root,'assets',entry);
   execFileSync(process.execPath,['--check',path]); checks++;
   const js = await readFile(path,'utf8');
-  for (const match of js.matchAll(/from\s+['"](\.[^'"]+)['"]/g)) await exists(resolve(dirname(path),match[1]));
+  for (const match of js.matchAll(/from\s+['"](\.[^'"]+)['"]/g)) await exists(resolve(dirname(path),match[1].split(/[?#]/,1)[0]));
 }
 const manifest = JSON.parse(await readFile(resolve(root,'assets/vendor/manifest.json'),'utf8'));
 for (const [name, spec] of Object.entries(manifest)) {

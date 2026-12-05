@@ -6,17 +6,6 @@ try {
 } catch { /* Браузер может запретить localStorage. */ }
 try {
   const palette = new URLSearchParams(location.search).get('palette');
-  document.documentElement.dataset.palette = palette === 'coast' ? 'coast' : 'slate';
-} catch { document.documentElement.dataset.palette = 'slate'; }
-try {
-  const palette = new URLSearchParams(location.search).get('palette');
-  document.documentElement.dataset.palette = ['coast', 'wine'].includes(palette) ? palette : 'slate';
-} catch { document.documentElement.dataset.palette = 'slate'; }
-try {
-  const palette = new URLSearchParams(location.search).get('palette');
-  document.documentElement.dataset.palette = ['coast', 'wine', 'violet', 'ocean', 'cabernet'].includes(palette) ? palette : 'slate';
-} catch { document.documentElement.dataset.palette = 'slate'; }
-try {
-  const palette = new URLSearchParams(location.search).get('palette');
-  document.documentElement.dataset.palette = ['coast', 'wine', 'violet', 'ocean', 'cabernet', 'clay'].includes(palette) ? palette : 'slate';
+  const palettes = ['slate', 'coast', 'wine', 'violet', 'ocean', 'cabernet', 'clay', 'liquid', 'rustclassic'];
+  document.documentElement.dataset.palette = palettes.includes(palette) ? palette : 'slate';
 } catch { document.documentElement.dataset.palette = 'slate'; }

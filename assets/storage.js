@@ -36,8 +36,9 @@ export function readSettings(storage) {
   const hasSplitApi = typeof value.battlemetricsApi === 'string';
   return {
     theme: value.theme === 'light' ? 'light' : 'dark',
-    palette: ['slate', 'coast', 'wine', 'violet', 'ocean', 'cabernet', 'clay'].includes(value.palette) ? value.palette : 'slate',
+    palette: ['slate', 'coast', 'wine', 'violet', 'ocean', 'cabernet', 'clay', 'liquid', 'rustclassic'].includes(value.palette) ? value.palette : 'slate',
     font: ['small', 'medium', 'large'].includes(value.font) ? value.font : 'medium',
+    shape: ['sharp', 'soft', 'round'].includes(value.shape) ? value.shape : 'soft',
     language: value.language === 'en' ? 'en' : 'ru',
     collapsed: value.collapsed === true,
     api: hasSplitApi ? (legacyApi || DEFAULT_API) : DEFAULT_API,
