@@ -2,6 +2,7 @@ import { steamIdFromInput } from './engine.js';
 export const SETTINGS_KEY = 'rust-util:settings:v1';
 export const TRACKER_KEY = 'rust-util:tracker:v1';
 export const DEFAULT_API = 'https://rust-steam-api.vatrtimur.workers.dev';
+export const DEFAULT_BATTLEMETRICS_API = '';
 export function normalizePlayers(value) {
   if (!Array.isArray(value) || value.length > 1000) throw new Error('invalidImport');
   const seen = new Set();
@@ -37,7 +38,8 @@ export function readSettings(storage) {
     font: ['small', 'medium', 'large'].includes(value.font) ? value.font : 'medium',
     language: value.language === 'en' ? 'en' : 'ru',
     collapsed: value.collapsed === true,
-    api: typeof value.api === 'string' ? value.api : DEFAULT_API
+    api: typeof value.api === 'string' ? value.api : DEFAULT_API,
+    battlemetricsApi: typeof value.battlemetricsApi === 'string' ? value.battlemetricsApi : DEFAULT_BATTLEMETRICS_API
   };
 }
 export function validateApiUrl(value) {
