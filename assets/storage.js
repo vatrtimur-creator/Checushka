@@ -32,14 +32,16 @@ export function savePlayers(storage, players) {
 }
 export function readSettings(storage) {
   const value = JSON.parse(storage.getItem(SETTINGS_KEY) || '{}');
+  const legacyApi = typeof value.api === 'string' ? value.api : '';
+  const hasSplitApi = typeof value.battlemetricsApi === 'string';
   return {
     theme: value.theme === 'light' ? 'light' : 'dark',
     palette: ['slate', 'coast', 'wine', 'violet', 'ocean', 'cabernet', 'clay'].includes(value.palette) ? value.palette : 'slate',
     font: ['small', 'medium', 'large'].includes(value.font) ? value.font : 'medium',
     language: value.language === 'en' ? 'en' : 'ru',
     collapsed: value.collapsed === true,
-    api: typeof value.api === 'string' ? value.api : DEFAULT_API,
-    battlemetricsApi: typeof value.battlemetricsApi === 'string' ? value.battlemetricsApi : DEFAULT_BATTLEMETRICS_API
+    api: hasSplitApi ? (legacyApi || DEFAULT_API) : DEFAULT_API,
+    battlemetricsApi: hasSplitApi ? value.battlemetricsApi : (legacyApi && !legacyApi.includes('rust-steam-api') ? legacyApi : DEFAULT_BATTLEMETRICS_API)
   };
 }
 export function validateApiUrl(value) {
