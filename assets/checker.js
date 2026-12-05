@@ -2,13 +2,8 @@ import { init, t, el, flash, fmt, copy, settings, setError, showStorageError, fe
 import { steamIdFromInput, extractSteamIds } from './engine.js';
 import { loadPlayers, savePlayers, normalizePlayers, TRACKER_KEY } from './storage.js';
 import { recognizeText } from './ocr.js';
-import { emptyTrackerState, emptyAccount, fetchAccount, fetchTrackerState, requestRustPlusDiscovery, fetchRustPlusServers, sessionDuration, trackerApiUrl, setTrackerApiUrl, accountLoginUrl } from './tracker.js';
 let players = [];
 let filter = 'all';
-let trackerState = emptyTrackerState();
-let account = emptyAccount();
-let trackerPending = false;
-let rustplusServers = [];
 let currentPlayer = null;
 let file = null;
 let previewUrl = '';
@@ -68,6 +63,15 @@ function renderResult() {
     if (details.length) info.append(el('p',{class:'hint',text:details.join(' · ')}));
     info.append(el('p',{class:'hint',text:t('serverBanCaveat')}));
   }
+  if (player.battlemetrics) {
+    const bm = player.battlemetrics;
+    const state = bm.status || 'unknown';
+    info.append(el('p',{class:`hint source-state ${state}`,text:`BattleMetrics: ${t(state)}`}));
+    if (state === 'confirmed') {
+      if (bm.player_id) info.append(el('p',{class:'hint mono',text:`Player ID: ${bm.player_id}`}));
+      if (bm.last_seen) info.append(el('p',{class:'hint',text:`Last seen: ${bm.last_seen}`}));
+    }
+  }
   if (player.checkedAt) info.append(el('p',{class:'hint',text:t('checkedAt',{time:new Date(player.checkedAt).toLocaleString(settings.language)})}));
   else info.append(el('p',{class:'hint',text:t('noApi')}));
   section.append(el('div',{class:'result-layout'},[stamp,info]));
@@ -83,53 +87,20 @@ async function check(value) {
   if (settings.api) {
     button.disabled = true; button.textContent = t('checking');
     try { const info = await fetchPlayer(steamid); if (run === checkRun) { currentPlayer = info; renderResult(); } }
-    catch (error) { if (run === checkRun) setError('checker-error',t(error.message === 'apiNotConfigured' ? error.message : 'apiFailed')); }
+    catch (error) { if (run === checkRun) setError('checker-error',t(['not_configured','forbidden','not_found','rate_limited','source_unavailable','invalid_identifier'].includes(error.message) ? error.message : 'apiFailed')); }
     finally { if (run === checkRun) { button.disabled = false; button.textContent = t('check'); } }
   }
 }
-function trackerLabel(player) {
-  const live = trackerState.players.find(item => item.steamid === player.steamid);
-  return live || player;
-}
 function renderTracker() {
-  const livePlayers = trackerState.players;
-  const merged = players.map(trackerLabel);
-  const counts = {all: merged.length, online: merged.filter(player => player.status === 'online').length, offline: merged.filter(player => player.status === 'offline').length, unknown: merged.filter(player => player.status === 'unknown').length};
-  $('tracker-count').textContent = String(merged.length);
-  for (const key of ['all','online','offline','unknown']) { const node = document.querySelector(`[data-filter="${key}"] .filter-count`); if (node) node.textContent = String(counts[key]); }
-  const connection = $('tracker-connection');
-  if (connection) {
-    connection.className = `tracker-connection ${trackerState.connected ? 'is-connected' : ''}`;
-    connection.textContent = trackerState.connected ? `RUST+ / ${trackerState.source}` : (trackerApiUrl() ? 'RUST+ / pairing required' : 'RUST+ / endpoint не настроен');
-  }
-  const pairState = $('rustplus-pair-state');
-  const pairHelp = $('rustplus-pair-help');
-  const pairButton = $('rustplus-pair');
-  if (pairState && pairHelp && pairButton) {
-    const ready = account.authenticated && trackerState.connected;
-    pairState.textContent = ready ? 'Подключён' : (account.authenticated ? 'Нужна привязка' : 'Нужен Steam вход');
-    pairState.classList.toggle('status-online', ready);
-    pairHelp.textContent = ready ? `Подключённые серверы: ${rustplusServers.length}. Данные приходят из Rust+ connector.` : account.authenticated ? 'Нажми «Найти сервер автоматически», затем в игре открой Esc → Rust+ → «Привязать к серверу». IP, порт и playerToken в браузер вводить не нужно.' : 'Сначала войди через Steam в карточке слева. Rust+ данные доступны только для твоего аккаунта.';
-    pairButton.disabled = !account.authenticated || trackerPending;
-  }
+  $('tracker-count').textContent = String(players.length);
   const list = $('tracker-list'); list.replaceChildren();
-  const matching = merged.filter(player => filter === 'all' || player.status === filter);
+  const matching = players.filter(player => filter === 'all' || player.status === filter);
   if (!matching.length) {
-    list.append(el('div',{class:'empty'},[el('div',{class:'empty-mark','aria-hidden':'true',text:'[ — ]'}),el('h3',{text:t(players.length ? 'emptyFilter' : 'noneTracked')}),...(!players.length ? [el('p',{text:t('emptyTracker')})] : [])]));
-    renderActivity(); return;
+    list.append(el('div',{class:'empty'},[el('div',{class:'empty-mark','aria-hidden':'true',text:'[ — ]'}),el('h3',{text:t(players.length ? 'emptyFilter' : 'noneTracked')}),...(!players.length ? [el('p',{text:t('emptyTracker')})] : [])])); return;
   }
   for (const player of matching) {
-    const live = trackerState.players.find(item => item.steamid === player.steamid) || player;
-    const row = el('article',{class:`player-row tracker-player ${live.status === 'online' ? 'is-online' : live.status === 'offline' ? 'is-offline' : 'is-unknown'}`});
-    const avatar = live.avatar_url ? el('img',{class:'tracker-avatar',src:live.avatar_url,alt:'',referrerpolicy:'no-referrer'}) : el('div',{class:'tracker-avatar avatar-fallback',text:'ID'});
-    if (avatar.tagName === 'IMG') avatar.addEventListener('error', () => avatar.replaceWith(el('div',{class:'tracker-avatar avatar-fallback',text:'ID'})), {once:true});
-    const identity = el('div',{class:'tracker-identity'},[el('h3',{},[el('a',{href:`https://steamcommunity.com/profiles/${player.steamid}`,target:'_blank',rel:'noopener noreferrer',text:live.nickname || player.nickname || player.steamid})])]);
-    if (live.nickname || player.nickname) identity.append(el('div',{class:'player-id',text:player.steamid}));
-    row.append(el('div',{class:'tracker-head'},[avatar,identity,el('span',{class:`tracker-status-dot ${live.status}`,title:t(live.status || 'unknown'),'aria-label':t(live.status || 'unknown')})]));
-    const server = live.server ? `На сервере: ${live.server}` : (live.rust_plus_available === false ? 'Rust+ отключён на сервере' : 'Сервер недоступен');
-    const activity = live.status === 'online' ? server : (live.last_seen_at ? `Последняя активность: ${new Date(live.last_seen_at).toLocaleString(settings.language)}` : server);
-    row.append(el('div',{class:'tracker-activity-line',text:activity}));
-    if (live.status === 'online' && live.session_started_at) row.append(el('div',{class:'session-time mono',text:`Сессия ${sessionDuration(live.session_started_at)}`}));
+    const row = el('article',{class:'player-row'});
+    row.append(el('h3',{},[el('a',{href:`https://steamcommunity.com/profiles/${player.steamid}`,target:'_blank',rel:'noopener noreferrer',text:player.nickname || player.steamid})]));
     if (player.nickname) row.append(el('div',{class:'player-id',text:player.steamid}));
     const label = el('label',{for:`note-${player.steamid}`,text:t('note')});
     const note = el('textarea',{id:`note-${player.steamid}`,maxlength:'2000','aria-label':`${t('note')} ${player.steamid}`}); note.value = player.notes;
@@ -138,7 +109,7 @@ function renderTracker() {
     note.addEventListener('input',saveChanged); note.addEventListener('blur',saveChanged);
     note.addEventListener('keydown',event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); const saved = save(); note.blur(); if (saved) flash(t('saved')); } });
     row.append(label,note);
-    const badge = el('span',{class:`badge ${live.status === 'online' ? 'status-online' : ''}`,text:t(live.status || 'unknown')});
+    const badge = el('span',{class:`badge ${player.status === 'online' ? 'status-online' : ''}`,text:t(player.status || 'unknown')});
     const actions = el('div',{class:'player-actions'});
     const refresh = el('button',{type:'button',text:t('refresh')}); refresh.disabled = !settings.api || pending.has(player.steamid); refresh.title = settings.api ? t('refresh') : t('apiNotConfigured');
     refresh.addEventListener('click',async () => {
@@ -152,71 +123,6 @@ function renderTracker() {
     actions.append(badge,refresh,remove); row.append(actions);
     if (player.checkedAt) row.append(el('p',{class:'hint',text:t('checkedAt',{time:new Date(player.checkedAt).toLocaleTimeString(settings.language)})}));
     list.append(row);
-  }
-  renderActivity();
-}
-function renderActivity() {
-  const feed = $('tracker-activity'); if (!feed) return;
-  feed.replaceChildren();
-  if (!trackerState.events.length) { feed.append(el('p',{class:'hint',text:trackerState.connected ? 'Событий пока нет.' : 'Лента появится после подключения Rust+ backend.'})); return; }
-  for (const event of trackerState.events.slice(0, 12)) {
-    const player = trackerState.players.find(item => item.steamid === event.steamid) || players.find(item => item.steamid === event.steamid);
-    const action = event.type === 'joined' ? 'вошёл' : event.type === 'left' ? 'вышел' : 'сменил сервер';
-    feed.append(el('div',{class:'activity-item'},[el('span',{class:'activity-mark',text:event.type === 'joined' ? '+' : '−'}),el('div',{},[el('strong',{text:player?.nickname || event.steamid}),el('div',{class:'hint',text:`${action}${event.server ? ` · ${event.server}` : ''}`}),el('time',{class:'mono muted',datetime:event.at,text:new Date(event.at).toLocaleString(settings.language)})])]));
-  }
-}
-async function refreshTrackerState() {
-  if (trackerPending) return;
-  trackerPending = true;
-  const button = $('refresh-tracker'); if (button) button.disabled = true;
-  try { trackerState = await fetchTrackerState(); }
-  catch { trackerState = {...emptyTrackerState(), reason:'request-failed'}; flash('Rust+ backend недоступен'); }
-  finally { trackerPending = false; if (button) button.disabled = false; renderTracker(); }
-}
-function renderAccount() {
-  const name = $('sidebar-account-name');
-  const status = $('sidebar-account-status');
-  const avatar = $('sidebar-account-avatar');
-  const login = $('sidebar-account-login');
-  if (!name || !status || !avatar || !login) return;
-  name.textContent = account.authenticated ? (account.nickname || account.steamid) : 'Steam не подключён';
-  status.textContent = account.authenticated ? 'Steam / Rust+ аккаунт' : 'Личный Rust+';
-  login.hidden = account.authenticated;
-  avatar.replaceChildren();
-  if (account.authenticated && account.avatar_url) {
-    const image = el('img', {src: account.avatar_url, alt: '', referrerpolicy: 'no-referrer'});
-    image.addEventListener('error', () => { avatar.textContent = 'ID'; }, {once:true});
-    avatar.append(image);
-  } else {
-    avatar.textContent = account.authenticated ? 'ID' : '＋';
-  }
-}
-async function refreshAccount() {
-  try { account = await fetchAccount(); }
-  catch { account = emptyAccount(); }
-  renderAccount();
-  if ($('tracker-list')) renderTracker();
-}
-async function refreshRustPlusServers() {
-  try { rustplusServers = (await fetchRustPlusServers()).servers; }
-  catch { rustplusServers = []; }
-  if ($('tracker-list')) renderTracker();
-}
-async function requestPairing() {
-  const button = $('rustplus-pair');
-  if (!button || !account.authenticated) return;
-  button.disabled = true;
-  try {
-    await requestRustPlusDiscovery();
-    flash('Ожидаю привязку сервера Rust+. Открой Esc → Rust+ в игре.');
-  } catch (error) {
-    if (error.status === 501 || error.reason === 'rustplus_pairing_connector_not_deployed') flash('Steam подключён, но server-side Rust+ connector ещё не развёрнут.');
-    else if (error.status === 401) flash('Сессия Steam истекла — войди заново.');
-    else flash('Не удалось отправить запрос Rust+ pairing.');
-  } finally {
-    button.disabled = false;
-    refreshRustPlusServers();
-    refreshTrackerState();
   }
 }
 async function selectFile(candidate) {
@@ -261,34 +167,29 @@ async function ocrSources(input) {
   });
   try {
     const width = image.width || image.naturalWidth; const height = image.height || image.naturalHeight;
-    const variants = [];
-    const makeVariant = async (sx, sy, sw, sh, scale = 2.4, threshold = 150) => {
-      const output = document.createElement('canvas');
-      output.width = Math.max(1, Math.min(3000, Math.round(sw * scale))); output.height = Math.max(1, Math.min(1800, Math.round(sh * scale)));
-      const context = output.getContext('2d', {willReadFrequently:true});
-      context.drawImage(image, sx, sy, sw, sh, 0, 0, output.width, output.height);
-      const pixels = context.getImageData(0, 0, output.width, output.height);
-      const gray = new Uint8Array(output.width * output.height);
-      for (let i = 0; i < gray.length; i++) gray[i] = Math.round(pixels.data[i * 4] * .299 + pixels.data[i * 4 + 1] * .587 + pixels.data[i * 4 + 2] * .114);
-      for (let y = 0; y < output.height; y++) for (let x = 0; x < output.width; x++) {
-        const index = y * output.width + x; const value = gray[index] > threshold ? 0 : 255;
-        pixels.data[index * 4] = value; pixels.data[index * 4 + 1] = value; pixels.data[index * 4 + 2] = value; pixels.data[index * 4 + 3] = 255;
+    const scale = Math.min(1.8, 1800 / Math.max(width, height));
+    const output = document.createElement('canvas');
+    output.width = Math.max(1, Math.round(width * scale)); output.height = Math.max(1, Math.round(height * scale * 0.4));
+    const context = output.getContext('2d', {willReadFrequently:true});
+    context.drawImage(image, 0, Math.round(height * -0.35), output.width, Math.round(height * scale));
+    const pixels = context.getImageData(0, 0, output.width, output.height);
+    const gray = new Uint8Array(output.width * output.height);
+    for (let i = 0; i < gray.length; i++) gray[i] = Math.round(pixels.data[i * 4] * .299 + pixels.data[i * 4 + 1] * .587 + pixels.data[i * 4 + 2] * .114);
+    const radius = 12;
+    for (let y = 0; y < output.height; y++) for (let x = 0; x < output.width; x++) {
+      let total = 0; let count = 0;
+      for (let dy = -radius; dy <= radius; dy += 6) for (let dx = -radius; dx <= radius; dx += 6) {
+        const xx = Math.max(0, Math.min(output.width - 1, x + dx)); const yy = Math.max(0, Math.min(output.height - 1, y + dy));
+        total += gray[yy * output.width + xx]; count++;
       }
-      context.putImageData(pixels, 0, 0);
-      return new Promise((resolve, reject) => output.toBlob(blob => blob ? resolve(blob) : reject(new Error('imageEncode')), 'image/png'));
-    };
-    // Whole-image OCR remains the fallback. The focused variants cover cards where the ID is small, grey, or placed in a right-hand panel.
-    variants.push(await makeVariant(0, 0, width, height, Math.min(2, 2200 / Math.max(width, height))));
-    variants.push(await makeVariant(Math.round(width * .25), Math.round(height * .18), Math.round(width * .7), Math.round(height * .65), 2.4));
-    variants.push(await makeVariant(0, Math.round(height * .25), width, Math.round(height * .55), 2.4));
-    // Small profile cards often have a grey SteamID on the bottom line. Keep this crop narrow
-    // and run several thresholds so the digits survive both dark and light backgrounds.
-    const idX = Math.round(width * .16); const idY = Math.round(height * .43);
-    const idW = Math.max(1, Math.round(width * .82)); const idH = Math.max(1, Math.round(height * .5));
-    variants.push(await makeVariant(idX, idY, idW, idH, 4, 90));
-    variants.push(await makeVariant(idX, idY, idW, idH, 4, 130));
-    variants.push(await makeVariant(idX, idY, idW, idH, 4, 175));
-    return [input, ...variants];
+      const value = gray[y * output.width + x] > total / count + 8 ? 0 : 255;
+      pixels.data[y * output.width * 4 + x * 4] = value;
+      pixels.data[y * output.width * 4 + x * 4 + 1] = value;
+      pixels.data[y * output.width * 4 + x * 4 + 2] = value;
+    }
+    context.putImageData(pixels, 0, 0);
+    const processed = await new Promise((resolve, reject) => output.toBlob(blob => blob ? resolve(blob) : reject(new Error('imageEncode')), 'image/png'));
+    return [input, processed];
   } finally { image.close?.(); }
 }
 async function recognize() {
@@ -324,18 +225,6 @@ async function recognize() {
   }
 }
 init(); read(); renderTracker();
-$('tracker-api').value = trackerApiUrl();
-$('tracker-api').addEventListener('change', event => { setTrackerApiUrl(event.target.value); trackerState = emptyTrackerState(); renderTracker(); });
-$('refresh-tracker').addEventListener('click', refreshTrackerState);
-$('rustplus-pair').addEventListener('click', requestPairing);
-$('tracker-api-save').addEventListener('click', () => { setTrackerApiUrl($('tracker-api').value); refreshTrackerState(); });
-$('sidebar-account-login').addEventListener('click', () => {
-  const url = accountLoginUrl();
-  if (url) window.location.assign(url);
-  else flash('Сначала укажи Rust+ backend endpoint');
-});
-refreshAccount();
-refreshRustPlusServers();
 $('check-form').addEventListener('submit',event => { event.preventDefault(); check($('steamid').value); });
 $('add-form').addEventListener('submit',event => {
   event.preventDefault(); const id = steamIdFromInput($('add-id').value);
