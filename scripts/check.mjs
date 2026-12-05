@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 const root = fileURLToPath(new URL('../',import.meta.url));
 let checks = 0;
 async function exists(path) { await stat(path); checks++; }
-for (const name of ['index.html','raider/index.html','recycler/index.html']) {
+for (const name of ['index.html','raider/index.html','recycler/index.html','decay/index.html']) {
   const path = resolve(root,name); const html = await readFile(path,'utf8');
   if (!html.startsWith('<!doctype html>')) throw new Error(`${name}: missing doctype`);
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
@@ -36,5 +36,6 @@ for (const [name, spec] of Object.entries(manifest)) {
   checks++;
 }
 const routes = JSON.parse(await readFile(resolve(root,'manus-routes.json'),'utf8'));
-if (routes.routes.map(route => route.path).join(',') !== '/,/raider/,/recycler/') throw new Error('Route manifest is out of sync');
+if (routes.routes.map(route => route.path).join(',') !== '/,/raider/,/recycler/,/decay/') throw new Error('Route manifest is out of sync');
 console.log(`${checks} static checks passed.`);
+
