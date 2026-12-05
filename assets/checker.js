@@ -41,9 +41,12 @@ function renderResult() {
   const info = el('div', {class:'result-info'}, [el('div',{class:'eyebrow',text:t(player.checkedAt ? 'identified' : 'notVerified')}), heading]);
   if (player.nickname) info.append(el('div', {class:'mono muted',text:player.steamid}));
   const links = el('div', {class:'result-links'}, [
-    el('a',{href:`https://steamcommunity.com/profiles/${player.steamid}`,target:'_blank',rel:'noopener noreferrer',text:t('profile')}),
+    el('a',{href:`https://steamcommunity.com/profiles/${player.steamid}`,target:'_blank',rel:'noopener noreferrer',text:t('steamLink')}),
     el('a',{href:`https://steamcommunity.com/profiles/${player.steamid}/inventory/`,target:'_blank',rel:'noopener noreferrer',text:t('inventoryLink')})
   ]);
+  const bm = player.battlemetrics;
+  if (bm?.profile_url) links.append(el('a',{href:bm.profile_url,target:'_blank',rel:'noopener noreferrer',text:t('battlemetricsLink')}));
+  else if (bm?.search_url) links.append(el('a',{href:bm.search_url,target:'_blank',rel:'noopener noreferrer',text:t('battlemetricsSearch')}));
   info.append(links);
   const toolbar = el('div',{class:'toolbar'});
   const copyButton = el('button',{type:'button',text:t('copyId')}); copyButton.addEventListener('click',() => copy(player.steamid));
@@ -66,12 +69,13 @@ function renderResult() {
   if (player.battlemetrics) {
     const bm = player.battlemetrics;
     const state = bm.status || 'unknown';
-    info.append(el('p',{class:`hint source-state ${state}`,text:`BattleMetrics: ${t(state)}`}));
+    info.append(el('p',{class:`hint source-state ${state}`,text:`${t('battlemetricsSource')}: ${t(state)}`}));
     if (state === 'confirmed') {
       if (bm.player_id) info.append(el('p',{class:'hint mono',text:`Player ID: ${bm.player_id}`}));
       if (bm.last_seen) info.append(el('p',{class:'hint',text:`Last seen: ${bm.last_seen}`}));
     }
   }
+  if (player.steam_source) info.append(el('p',{class:'hint',text:`${t('steamSource')}: ${player.steam_source==='confirmed'?t('sourceConfirmed'):player.steam_source==='source_unavailable'?t('sourceUnavailable'):t('sourceNotConfigured')}`}));
   if (player.checkedAt) info.append(el('p',{class:'hint',text:t('checkedAt',{time:new Date(player.checkedAt).toLocaleString(settings.language)})}));
   else info.append(el('p',{class:'hint',text:t('noApi')}));
   section.append(el('div',{class:'result-layout'},[stamp,info]));
