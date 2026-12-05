@@ -259,6 +259,7 @@ $('import-file').addEventListener('change',async () => {
   } catch { flash(t('invalidImport')); }
   finally { $('import-file').value = ''; }
 });
+$('refresh-tracker')?.addEventListener('click',() => { read(); renderTracker(); flash(t('refresh')); });
 document.querySelectorAll('[data-filter]').forEach(button => button.addEventListener('click',() => {
   filter = button.dataset.filter;
   document.querySelectorAll('[data-filter]').forEach(item => item.setAttribute('aria-pressed',String(item === button)));
