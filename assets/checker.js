@@ -181,29 +181,27 @@ async function ocrSources(input) {
   });
   try {
     const width = image.width || image.naturalWidth; const height = image.height || image.naturalHeight;
-    const scale = Math.min(1.8, 1800 / Math.max(width, height));
-    const output = document.createElement('canvas');
-    output.width = Math.max(1, Math.round(width * scale)); output.height = Math.max(1, Math.round(height * scale * 0.4));
-    const context = output.getContext('2d', {willReadFrequently:true});
-    context.drawImage(image, 0, Math.round(height * -0.35), output.width, Math.round(height * scale));
-    const pixels = context.getImageData(0, 0, output.width, output.height);
-    const gray = new Uint8Array(output.width * output.height);
-    for (let i = 0; i < gray.length; i++) gray[i] = Math.round(pixels.data[i * 4] * .299 + pixels.data[i * 4 + 1] * .587 + pixels.data[i * 4 + 2] * .114);
-    const radius = 12;
-    for (let y = 0; y < output.height; y++) for (let x = 0; x < output.width; x++) {
-      let total = 0; let count = 0;
-      for (let dy = -radius; dy <= radius; dy += 6) for (let dx = -radius; dx <= radius; dx += 6) {
-        const xx = Math.max(0, Math.min(output.width - 1, x + dx)); const yy = Math.max(0, Math.min(output.height - 1, y + dy));
-        total += gray[yy * output.width + xx]; count++;
+    // Steam profile screenshots usually place the ID in the lower half. Use two
+    // overlapping crops so a tall mobile screenshot is not sent as one tiny line.
+    const crops = [[0.28, 0.78], [0.38, 0.66]];
+    const processed = [];
+    for (const [top, bottom] of crops) {
+      const sourceHeight = Math.max(1, Math.round(height * (bottom - top)));
+      const scale = Math.min(3, 2200 / width);
+      const output = document.createElement('canvas');
+      output.width = Math.max(1, Math.round(width * scale)); output.height = Math.max(1, Math.round(sourceHeight * scale));
+      const context = output.getContext('2d', {willReadFrequently:true});
+      context.drawImage(image, 0, Math.round(height * top), width, sourceHeight, 0, 0, output.width, output.height);
+      const pixels = context.getImageData(0, 0, output.width, output.height);
+      for (let i = 0; i < pixels.data.length; i += 4) {
+        const gray = Math.round(pixels.data[i] * .299 + pixels.data[i + 1] * .587 + pixels.data[i + 2] * .114);
+        const value = Math.max(0, Math.min(255, (gray - 96) * 2.2 + 128));
+        pixels.data[i] = value; pixels.data[i + 1] = value; pixels.data[i + 2] = value;
       }
-      const value = gray[y * output.width + x] > total / count + 8 ? 0 : 255;
-      pixels.data[y * output.width * 4 + x * 4] = value;
-      pixels.data[y * output.width * 4 + x * 4 + 1] = value;
-      pixels.data[y * output.width * 4 + x * 4 + 2] = value;
+      context.putImageData(pixels, 0, 0);
+      processed.push(await new Promise((resolve, reject) => output.toBlob(blob => blob ? resolve(blob) : reject(new Error('imageEncode')), 'image/png')));
     }
-    context.putImageData(pixels, 0, 0);
-    const processed = await new Promise((resolve, reject) => output.toBlob(blob => blob ? resolve(blob) : reject(new Error('imageEncode')), 'image/png'));
-    return [input, processed];
+    return [input, ...processed];
   } finally { image.close?.(); }
 }
 async function recognize() {
